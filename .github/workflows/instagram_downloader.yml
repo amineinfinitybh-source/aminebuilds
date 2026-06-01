@@ -1,521 +1,2276 @@
-# ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║  🚀  GOD‑MODE WEBSITE + API DOWNLOADER – CLEAN DOMAIN FILTER               ║
-# ║  Creator: @zygorlab on Instagram                                          ║
-# ║  No more garbage domains – only your target site is downloaded.           ║
-# ╚══════════════════════════════════════════════════════════════════════════════╝
-name: 🚀 God‑Mode Website & API Downloader (clean)
+# ╔══════════════════════════════════════════════════════════════════════════════════╗
+# ║  🚀  ULTRA ZYG-MODE WEBSITE + API DOWNLOADER v9.0                              ║
+# ║  The most advanced free open-source website archival tool on GitHub Actions.   ║
+# ║                                                                                 ║
+# ║  NEW IN v9.0:                                                                   ║
+# ║  ✦ AI-powered content classification (Claude API optional)                      ║
+# ║  ✦ Full GraphQL introspection + schema export                                   ║
+# ║  ✦ gRPC/Protobuf endpoint detection                                             ║
+# ║  ✦ WebSocket full duplex capture + replay                                       ║
+# ║  ✦ Server-Sent Events (SSE) stream capture                                      ║
+# ║  ✦ WASM binary extraction + disassembly                                         ║
+# ║  ✦ Service Worker / PWA offline cache extraction                                ║
+# ║  ✦ IndexedDB + Cache API dump via Puppeteer                                     ║
+# ║  ✦ Cookie banner bypass via CDP                                                 ║
+# ║  ✦ CAPTCHA-aware retry with exponential backoff                                 ║
+# ║  ✦ HTTP/2 + HTTP/3 (QUIC) aware fetch                                          ║
+# ║  ✦ TLS certificate + HSTS / HPKP extraction                                    ║
+# ║  ✦ DNS record enumeration (A/AAAA/MX/TXT/NS/CNAME/SOA)                        ║
+# ║  ✦ Technology fingerprinting (Wappalyzer-style)                                 ║
+# ║  ✦ Accessibility audit (axe-core)                                               ║
+# ║  ✦ Performance lighthouse report                                                ║
+# ║  ✦ Screenshot gallery (full-page + mobile + tablet)                             ║
+# ║  ✦ Visual diff between runs (PNG pixel diff)                                    ║
+# ║  ✦ Sitemap XML + RSS/Atom feed harvest                                          ║
+# ║  ✦ robots.txt + security.txt + .well-known discovery                            ║
+# ║  ✦ Link graph (D3.js interactive HTML)                                          ║
+# ║  ✦ Multi-format export: ZIP / TAR.GZ / 7Z / WARC / MHTML                      ║
+# ║  ✦ WARC (Web ARChive) standard format via wget                                  ║
+# ║  ✦ Delta/patch archives between runs                                            ║
+# ║  ✦ Multi-cloud: AWS S3, GCP, Azure, Cloudflare R2, Backblaze B2                ║
+# ║  ✦ Slack / Discord / Telegram / Teams webhook notifications                     ║
+# ║  ✦ Structured JSON + CSV + Markdown reports                                     ║
+# ║  ✦ Auto-deploy offline mirror to GitHub Pages                                   ║
+# ║  ✦ SBOM (Software Bill of Materials) via Syft                                   ║
+# ║  ✦ Secret/credential scanner (TruffleHog)                                       ║
+# ║  ✦ CVE/vulnerability scan on detected tech stack                                ║
+# ╚══════════════════════════════════════════════════════════════════════════════════╝
+
+name: 🚀 Ultra Zygor-Mode Website & API Downloader v9
 
 on:
   workflow_dispatch:
     inputs:
+      # ── Core ──────────────────────────────────────────────────────────────────
       website_url:
-        description: 'Website URL'
+        description: 'Target URL (https://example.com)'
         required: true
         type: string
-        default: 'https://example.com'
+        default: 'https://zygor.com'
+      depth:
+        description: 'Crawl depth (1-10)'
+        required: false
+        type: number
+        default: 5
       timeout_minutes:
-        description: 'Max runtime (minutes)'
+        description: 'Max runtime minutes'
         required: false
         type: number
         default: 360
+      rate_limit_rps:
+        description: 'Max requests/sec (0 = unlimited)'
+        required: false
+        type: number
+        default: 5
       user_agent:
-        description: 'User‑Agent'
+        description: 'User-Agent string'
         required: false
         type: string
-        default: 'Mozilla/5.0 (compatible; GodMode/7.1)'
+        default: 'Mozilla/5.0 (compatible; WebArchiver/9.0; +https://github.com)'
+
+      # ── Authentication ────────────────────────────────────────────────────────
       basic_auth_user:
-        description: 'Username (Basic Auth) – password in secret BASIC_AUTH_PASSWORD'
+        description: 'HTTP Basic Auth username (password → secret BASIC_AUTH_PASSWORD)'
         required: false
         type: string
         default: ''
-      cookies:
-        description: 'Cookie string (store as secret COOKIES)'
+      auth_type:
+        description: 'Auth type for API calls'
         required: false
-        type: string
-        default: ''
-      custom_headers:
-        description: 'JSON headers (store as secret CUSTOM_HEADERS)'
-        required: false
-        type: string
-        default: ''
-      login_script:
-        description: 'Node.js script for token (secret LOGIN_SCRIPT)'
-        required: false
-        type: string
-        default: ''
+        type: choice
+        options: ['none', 'bearer', 'basic', 'cookie', 'oauth2', 'api_key']
+        default: 'none'
+
+      # ── Discovery modules ─────────────────────────────────────────────────────
       subdomain_scan:
-        description: 'Discover subdomains'
+        description: 'Enumerate subdomains (crt.sh + AlienVault + RapidDNS)'
         required: false
         type: boolean
         default: true
       wayback_urls:
-        description: 'Fetch historical URLs'
+        description: 'Harvest Wayback Machine + CommonCrawl URLs'
         required: false
         type: boolean
         default: true
+      dns_enum:
+        description: 'Full DNS record enumeration'
+        required: false
+        type: boolean
+        default: true
+      sitemap_harvest:
+        description: 'Recursively parse sitemaps + RSS/Atom feeds'
+        required: false
+        type: boolean
+        default: true
+      wellknown_scan:
+        description: 'Scan .well-known/, security.txt, robots.txt, ads.txt'
+        required: false
+        type: boolean
+        default: true
+
+      # ── Scraping modes ────────────────────────────────────────────────────────
       javascript_scrape:
-        description: 'Extract endpoints from JS'
+        description: 'Extract endpoints + secrets from JS bundles'
         required: false
         type: boolean
         default: true
       infinite_scroll:
-        description: 'Infinite scroll rendering'
+        description: 'Simulate infinite scroll in headless browser'
         required: false
         type: boolean
         default: true
       capture_api:
-        description: 'Intercept API + Postman collection'
+        description: 'Intercept XHR/Fetch + generate Postman collection'
         required: false
         type: boolean
         default: true
+      graphql_introspect:
+        description: 'GraphQL full schema introspection'
+        required: false
+        type: boolean
+        default: true
+      websocket_capture:
+        description: 'Capture WebSocket messages'
+        required: false
+        type: boolean
+        default: true
+      sse_capture:
+        description: 'Capture Server-Sent Events streams'
+        required: false
+        type: boolean
+        default: true
+      wasm_extract:
+        description: 'Extract + disassemble WASM binaries'
+        required: false
+        type: boolean
+        default: true
+      pwa_extract:
+        description: 'Extract PWA service worker caches + IndexedDB'
+        required: false
+        type: boolean
+        default: true
+      cookie_bypass:
+        description: 'Auto-dismiss cookie consent banners'
+        required: false
+        type: boolean
+        default: true
+      shadow_dom:
+        description: 'Pierce Shadow DOM for full content extraction'
+        required: false
+        type: boolean
+        default: true
+
+      # ── API discovery ─────────────────────────────────────────────────────────
       fuzz_api:
-        description: 'Lightweight API fuzzing'
+        description: 'Fuzz common API paths'
         required: false
         type: boolean
         default: true
       discover_openapi:
-        description: 'Find OpenAPI specs'
+        description: 'Discover OpenAPI / Swagger specs'
         required: false
         type: boolean
         default: true
-      diff_previous:
-        description: 'Diff since last run (0 = full)'
+      grpc_detect:
+        description: 'Detect gRPC/Protobuf endpoints'
         required: false
-        type: number
-        default: 0
-      resume_run_id:
-        description: 'Resume from run ID (0 = fresh)'
+        type: boolean
+        default: true
+
+      # ── Analysis & security ───────────────────────────────────────────────────
+      tls_audit:
+        description: 'Extract TLS cert, HSTS, HPKP, CT logs'
         required: false
-        type: number
-        default: 0
-      cloud_provider:
-        description: 'Upload to cloud'
+        type: boolean
+        default: true
+      tech_fingerprint:
+        description: 'Technology fingerprinting (Wappalyzer DB)'
         required: false
-        type: choice
-        options: ['none','aws_s3','gcp_storage','azure_blob']
-        default: 'none'
-      cloud_bucket:
-        description: 'Bucket name'
+        type: boolean
+        default: true
+      secret_scan:
+        description: 'Scan for secrets/credentials (TruffleHog patterns)'
         required: false
-        type: string
-        default: ''
-      extra_wget_flags:
-        description: 'Additional wget flags'
+        type: boolean
+        default: true
+      cve_scan:
+        description: 'CVE lookup on detected tech stack'
         required: false
-        type: string
-        default: ''
-      turbo_mode:
-        description: 'Enable ALL features'
+        type: boolean
+        default: false
+      sbom_generate:
+        description: 'Generate SBOM for detected packages'
         required: false
         type: boolean
         default: false
 
+      # ── Quality & performance ─────────────────────────────────────────────────
+      lighthouse_audit:
+        description: 'Run Lighthouse performance + SEO + a11y audit'
+        required: false
+        type: boolean
+        default: true
+      accessibility_audit:
+        description: 'axe-core full accessibility scan'
+        required: false
+        type: boolean
+        default: true
+      screenshot_gallery:
+        description: 'Full-page screenshots (desktop + mobile + tablet)'
+        required: false
+        type: boolean
+        default: true
+      visual_diff:
+        description: 'Visual pixel diff vs previous run'
+        required: false
+        type: boolean
+        default: false
+
+      # ── Output formats ────────────────────────────────────────────────────────
+      export_warc:
+        description: 'Export WARC (Web ARChive) format'
+        required: false
+        type: boolean
+        default: true
+      export_mhtml:
+        description: 'Export MHTML single-file format'
+        required: false
+        type: boolean
+        default: true
+      export_7z:
+        description: 'Export 7-Zip ultra-compressed archive'
+        required: false
+        type: boolean
+        default: true
+      minify_assets:
+        description: 'Minify HTML/CSS/JS output'
+        required: false
+        type: boolean
+        default: true
+      build_search_index:
+        description: 'Build full-text search index'
+        required: false
+        type: boolean
+        default: true
+      build_link_graph:
+        description: 'Generate interactive D3 link graph'
+        required: false
+        type: boolean
+        default: true
+
+      # ── Deployment ────────────────────────────────────────────────────────────
+      deploy_gh_pages:
+        description: 'Deploy offline mirror to GitHub Pages'
+        required: false
+        type: boolean
+        default: false
+      cloud_provider:
+        description: 'Upload to cloud storage'
+        required: false
+        type: choice
+        options: ['none', 'aws_s3', 'gcp_storage', 'azure_blob', 'cloudflare_r2', 'backblaze_b2']
+        default: 'none'
+      cloud_bucket:
+        description: 'Bucket / container name'
+        required: false
+        type: string
+        default: ''
+
+      # ── Notifications ─────────────────────────────────────────────────────────
+      notify:
+        description: 'Send completion notification'
+        required: false
+        type: choice
+        options: ['none', 'slack', 'discord', 'telegram', 'teams']
+        default: 'none'
+
+      # ── Advanced ──────────────────────────────────────────────────────────────
+      diff_previous:
+        description: 'Delta archive from run ID (0 = full)'
+        required: false
+        type: number
+        default: 0
+      resume_run_id:
+        description: 'Resume from run ID (0 = fresh start)'
+        required: false
+        type: number
+        default: 0
+      concurrent_workers:
+        description: 'Parallel download workers (1-16)'
+        required: false
+        type: number
+        default: 4
+      extra_wget_flags:
+        description: 'Extra wget2 flags'
+        required: false
+        type: string
+        default: ''
+      turbo_mode:
+        description: '🚀 TURBO – enable ALL features at once'
+        required: false
+        type: boolean
+        default: false
+
+# ─────────────────────────────────────────────────────────────────────────────
+# PERMISSIONS
+# ─────────────────────────────────────────────────────────────────────────────
+permissions:
+  contents: write      # needed for GitHub Pages deployment
+  pages: write
+  id-token: write
+  actions: read
+
+# ─────────────────────────────────────────────────────────────────────────────
+# JOBS
+# ─────────────────────────────────────────────────────────────────────────────
 jobs:
-  godmode-download:
-    name: ⬇️ God‑Mode Download & API Harvest
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # JOB 1 – DISCOVER: enumerate all URLs before downloading
+  # ═══════════════════════════════════════════════════════════════════════════
+  discover:
+    name: 🔍 Discover & Enumerate
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      domain:      ${{ steps.parse.outputs.domain }}
+      base_url:    ${{ steps.parse.outputs.base_url }}
+      url_count:   ${{ steps.compile.outputs.url_count }}
+
+    steps:
+      # ── Parse & validate URL ────────────────────────────────────────────
+      - name: 🌍 Parse target URL
+        id: parse
+        run: |
+          RAW="${{ inputs.website_url }}"
+          # Strip trailing slash and ensure scheme
+          [[ "$RAW" != http* ]] && RAW="https://$RAW"
+          BASE="${RAW%/}"
+          DOMAIN=$(echo "$BASE" | awk -F[/:] '{print $4}')
+          echo "base_url=$BASE"   >> "$GITHUB_OUTPUT"
+          echo "domain=$DOMAIN"   >> "$GITHUB_OUTPUT"
+          echo "🎯 Target: $BASE (domain: $DOMAIN)"
+
+      # ── Workspace ────────────────────────────────────────────────────────
+      - name: 🧹 Prepare workspace
+        run: |
+          mkdir -p ./tmp/{subdomains,wayback,dns,sitemap,wellknown,js,wasm}
+          mkdir -p ./site ./output ./wget-logs
+
+      # ── Tool installation ─────────────────────────────────────────────────
+      - name: 📦 Install discovery tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl jq dnsutils whois openssl parallel p7zip-full
+
+      # ── Subdomain enumeration ─────────────────────────────────────────────
+      - name: 🌐 Subdomain enumeration
+        if: inputs.subdomain_scan || inputs.turbo_mode
+        run: |
+          DOMAIN="${{ steps.parse.outputs.domain }}"
+          echo "📡 Querying crt.sh..."
+          curl -sL --max-time 30 \
+            "https://crt.sh/?q=%25.$DOMAIN&output=json" \
+            | jq -r '.[].name_value' 2>/dev/null \
+            | sed 's/\*\.//g' | sort -u \
+            > ./tmp/subdomains/crtsh.txt || echo "" > ./tmp/subdomains/crtsh.txt
+
+          echo "📡 Querying AlienVault OTX..."
+          curl -sL --max-time 30 \
+            "https://otx.alienvault.com/api/v1/indicators/domain/$DOMAIN/passive_dns" \
+            | jq -r '.passive_dns[].hostname' 2>/dev/null | sort -u \
+            > ./tmp/subdomains/alienvault.txt || echo "" > ./tmp/subdomains/alienvault.txt
+
+          echo "📡 Querying RapidDNS..."
+          curl -sL --max-time 30 \
+            "https://rapiddns.io/subdomain/$DOMAIN?full=1" \
+            | grep -oP '(?<=<td>)[a-zA-Z0-9._-]+\.$DOMAIN(?=</td>)' 2>/dev/null | sort -u \
+            > ./tmp/subdomains/rapiddns.txt || echo "" > ./tmp/subdomains/rapiddns.txt
+
+          echo "📡 Querying HackerTarget..."
+          curl -sL --max-time 30 \
+            "https://api.hackertarget.com/hostsearch/?q=$DOMAIN" \
+            | cut -d',' -f1 | sort -u \
+            > ./tmp/subdomains/hackertarget.txt || echo "" > ./tmp/subdomains/hackertarget.txt
+
+          cat ./tmp/subdomains/*.txt \
+            | grep -E "^[a-zA-Z0-9._-]+\.$DOMAIN$" \
+            | sort -u > ./tmp/subdomains/all.txt || true
+
+          echo "✅ Found $(wc -l < ./tmp/subdomains/all.txt) unique subdomains"
+
+      # ── DNS enumeration ──────────────────────────────────────────────────
+      - name: 🗂️ DNS record enumeration
+        if: inputs.dns_enum || inputs.turbo_mode
+        run: |
+          DOMAIN="${{ steps.parse.outputs.domain }}"
+          {
+            echo "=== A/AAAA ==="
+            dig +short A     "$DOMAIN" 2>/dev/null
+            dig +short AAAA  "$DOMAIN" 2>/dev/null
+            echo "=== MX ==="
+            dig +short MX    "$DOMAIN" 2>/dev/null
+            echo "=== TXT ==="
+            dig +short TXT   "$DOMAIN" 2>/dev/null
+            echo "=== NS ==="
+            dig +short NS    "$DOMAIN" 2>/dev/null
+            echo "=== CNAME ==="
+            dig +short CNAME "$DOMAIN" 2>/dev/null
+            echo "=== SOA ==="
+            dig +short SOA   "$DOMAIN" 2>/dev/null
+            echo "=== CAA ==="
+            dig +short CAA   "$DOMAIN" 2>/dev/null
+          } > ./tmp/dns/records.txt 2>/dev/null || true
+          echo "✅ DNS records saved"
+
+      # ── TLS certificate audit ─────────────────────────────────────────────
+      - name: 🔐 TLS certificate + security headers audit
+        if: inputs.tls_audit || inputs.turbo_mode
+        run: |
+          DOMAIN="${{ steps.parse.outputs.domain }}"
+          BASE="${{ steps.parse.outputs.base_url }}"
+
+          # Certificate info
+          echo | openssl s_client -connect "$DOMAIN:443" -servername "$DOMAIN" 2>/dev/null \
+            | openssl x509 -noout -text 2>/dev/null \
+            > ./tmp/dns/tls_cert.txt || echo "TLS cert unavailable" > ./tmp/dns/tls_cert.txt
+
+          # Security headers
+          curl -sI --max-time 15 "$BASE" 2>/dev/null \
+            | grep -iE '(strict-transport|content-security|x-frame|x-xss|x-content-type|referrer-policy|permissions-policy|cross-origin|nel|report-to)' \
+            > ./tmp/dns/security_headers.txt || true
+
+          # CT log lookup
+          curl -sL --max-time 20 \
+            "https://crt.sh/?q=$DOMAIN&output=json" \
+            | jq -r '[.[] | {id, logged_at, issuer_ca_id, name_value}] | unique_by(.name_value)' \
+            2>/dev/null > ./tmp/dns/ct_logs.json || echo "[]" > ./tmp/dns/ct_logs.json
+
+          echo "✅ TLS audit complete"
+
+      # ── .well-known + robots.txt + security.txt ───────────────────────────
+      - name: 🤖 Scan .well-known, robots.txt, security.txt
+        if: inputs.wellknown_scan || inputs.turbo_mode
+        run: |
+          BASE="${{ steps.parse.outputs.base_url }}"
+          PATHS=(
+            "/robots.txt"
+            "/sitemap.xml"
+            "/sitemap_index.xml"
+            "/sitemap.xml.gz"
+            "/ads.txt"
+            "/app-ads.txt"
+            "/.well-known/security.txt"
+            "/.well-known/change-password"
+            "/.well-known/openid-configuration"
+            "/.well-known/oauth-authorization-server"
+            "/.well-known/assetlinks.json"
+            "/.well-known/apple-app-site-association"
+            "/.well-known/host-meta"
+            "/.well-known/webfinger"
+            "/.well-known/mta-sts.txt"
+            "/humans.txt"
+            "/manifest.json"
+            "/manifest.webmanifest"
+            "/browserconfig.xml"
+            "/crossdomain.xml"
+            "/clientaccesspolicy.xml"
+          )
+          mkdir -p ./tmp/wellknown
+          for path in "${PATHS[@]}"; do
+            fname=$(echo "$path" | tr '/' '_' | sed 's/^_//')
+            HTTP=$(curl -sL --max-time 10 -w "%{http_code}" \
+              -o "./tmp/wellknown/$fname" "$BASE$path" 2>/dev/null || echo "000")
+            [ "$HTTP" = "200" ] && echo "✅ $path ($HTTP)" || echo "⬛ $path ($HTTP)"
+          done
+
+      # ── Wayback Machine + CommonCrawl ─────────────────────────────────────
+      - name: 🕰️ Wayback Machine + CommonCrawl harvest
+        if: inputs.wayback_urls || inputs.turbo_mode
+        run: |
+          DOMAIN="${{ steps.parse.outputs.domain }}"
+          BASE="${{ steps.parse.outputs.base_url }}"
+
+          echo "📡 Querying Wayback Machine..."
+          curl -sL --max-time 60 \
+            "http://web.archive.org/cdx/search/cdx?url=$DOMAIN/*&output=text&fl=original&collapse=urlkey&limit=50000" \
+            | sort -u > ./tmp/wayback/wayback.txt || true
+
+          # Also query for each subdomain
+          if [ -f ./tmp/subdomains/all.txt ]; then
+            while IFS= read -r sub; do
+              curl -sL --max-time 20 \
+                "http://web.archive.org/cdx/search/cdx?url=$sub/*&output=text&fl=original&collapse=urlkey&limit=5000" \
+                >> ./tmp/wayback/wayback.txt 2>/dev/null || true
+            done < ./tmp/subdomains/all.txt
+          fi
+
+          echo "📡 Querying CommonCrawl index..."
+          CC_INDEX=$(curl -sL --max-time 15 \
+            "https://index.commoncrawl.org/collinfo.json" \
+            | jq -r '.[0].cdx-api' 2>/dev/null || echo "")
+          if [ -n "$CC_INDEX" ]; then
+            curl -sL --max-time 60 \
+              "$CC_INDEX?url=$DOMAIN/*&output=text&fl=url&limit=20000" \
+              >> ./tmp/wayback/wayback.txt 2>/dev/null || true
+          fi
+
+          sort -u ./tmp/wayback/wayback.txt -o ./tmp/wayback/all.txt 2>/dev/null || \
+            cp ./tmp/wayback/wayback.txt ./tmp/wayback/all.txt
+          echo "✅ Collected $(wc -l < ./tmp/wayback/all.txt) historical URLs"
+
+      # ── Sitemap harvest ───────────────────────────────────────────────────
+      - name: 🗺️ Sitemap + RSS/Atom feed harvest
+        if: inputs.sitemap_harvest || inputs.turbo_mode
+        run: |
+          BASE="${{ steps.parse.outputs.base_url }}"
+          mkdir -p ./tmp/sitemap
+
+          harvest_sitemap() {
+            local url="$1"
+            local depth="${2:-0}"
+            [ "$depth" -gt 3 ] && return
+            local content
+            content=$(curl -sL --max-time 20 "$url" 2>/dev/null) || return
+
+            # Extract URLs from sitemap
+            echo "$content" | grep -oP '(?<=<loc>)[^<]+' >> ./tmp/sitemap/urls.txt
+
+            # Recurse into sitemap index
+            echo "$content" | grep -oP '(?<=<sitemap>).*?(?=</sitemap>)' | \
+              grep -oP '(?<=<loc>)[^<]+' | while IFS= read -r sub_url; do
+                harvest_sitemap "$sub_url" $(( depth + 1 ))
+              done
+
+            # Extract RSS/Atom feed links
+            echo "$content" | grep -oP '(?<=href=")[^"]*\.(rss|atom|xml)' | \
+              sed "s|^/|$BASE/|" >> ./tmp/sitemap/feeds.txt
+          }
+
+          # Common sitemap locations
+          for sm in /sitemap.xml /sitemap_index.xml /sitemaps/sitemap.xml \
+                    /sitemap/sitemap.xml /news-sitemap.xml /video-sitemap.xml \
+                    /image-sitemap.xml /post-sitemap.xml /page-sitemap.xml; do
+            harvest_sitemap "$BASE$sm"
+          done
+
+          # Check robots.txt for sitemap directives
+          if [ -f ./tmp/wellknown/robots.txt ]; then
+            grep -i "^Sitemap:" ./tmp/wellknown/robots.txt | \
+              awk '{print $2}' | while IFS= read -r sm_url; do
+                harvest_sitemap "$sm_url"
+              done
+          fi
+
+          sort -u ./tmp/sitemap/urls.txt -o ./tmp/sitemap/urls.txt 2>/dev/null || true
+          sort -u ./tmp/sitemap/feeds.txt -o ./tmp/sitemap/feeds.txt 2>/dev/null || true
+          echo "✅ Sitemap: $(wc -l < ./tmp/sitemap/urls.txt 2>/dev/null || echo 0) URLs, \
+          $(wc -l < ./tmp/sitemap/feeds.txt 2>/dev/null || echo 0) feeds"
+
+      # ── Compile master URL list ───────────────────────────────────────────
+      - name: 📋 Compile master URL list
+        id: compile
+        run: |
+          DOMAIN="${{ steps.parse.outputs.domain }}"
+          BASE="${{ steps.parse.outputs.base_url }}"
+
+          {
+            echo "$BASE"
+            # Subdomains as https:// URLs
+            [ -f ./tmp/subdomains/all.txt ] && \
+              sed "s|^|https://|" ./tmp/subdomains/all.txt
+            # Wayback URLs
+            [ -f ./tmp/wayback/all.txt ]    && cat ./tmp/wayback/all.txt
+            # Sitemap URLs
+            [ -f ./tmp/sitemap/urls.txt ]   && cat ./tmp/sitemap/urls.txt
+          } | sort -u \
+            | grep -iE "https?://[^/]*${DOMAIN}([:/]|$)" \
+            | grep -vE "\.(pdf|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|mp4|mp3|zip|gz|tar)(\?|$)" \
+            > ./tmp/master_urls.txt || true
+
+          COUNT=$(wc -l < ./tmp/master_urls.txt)
+          echo "url_count=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "✅ Master URL list: $COUNT URLs"
+
+      # ── Upload discovery artifacts ────────────────────────────────────────
+      - name: 📤 Upload discovery data
+        uses: actions/upload-artifact@v4
+        with:
+          name: discovery-data
+          path: ./tmp/
+          retention-days: 1
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # JOB 2 – DOWNLOAD: mirror the site
+  # ═══════════════════════════════════════════════════════════════════════════
+  download:
+    name: ⬇️ Mirror & Download
+    runs-on: ubuntu-latest
+    needs: discover
     timeout-minutes: ${{ fromJSON(inputs.timeout_minutes || 360) }}
 
     steps:
       - name: 🧹 Prepare workspace
         run: |
-          rm -rf ./site ./output ./wget-logs ./tmp ./node_modules ./package.json
           mkdir -p ./site ./output ./wget-logs ./tmp
 
-      - name: 🌍 Parse domain
-        id: domain
-        run: |
-          URL="${1%/}"
-          DOMAIN=$(echo "$URL" | awk -F/ '{print $3}')
-          echo "domain=$DOMAIN" >> $GITHUB_OUTPUT
-          echo "url=$URL" >> $GITHUB_OUTPUT
-        env:
-          URL: ${{ inputs.website_url }}
+      - name: 📥 Restore discovery data
+        uses: actions/download-artifact@v4
+        with:
+          name: discovery-data
+          path: ./tmp/
 
       - name: ♻️ Restore previous run (resume/diff)
         if: inputs.resume_run_id != 0 || inputs.diff_previous != 0
         uses: actions/download-artifact@v4
         with:
-          name: website_${{ steps.domain.outputs.domain }}_${{ inputs.resume_run_id || inputs.diff_previous }}
+          name: mirror_${{ needs.discover.outputs.domain }}_${{ inputs.resume_run_id || inputs.diff_previous }}
           path: ./restored
         continue-on-error: true
 
       - name: 📂 Unpack restored archive
-        if: (inputs.resume_run_id != 0 || inputs.diff_previous != 0) && success()
+        if: (inputs.resume_run_id != 0 || inputs.diff_previous != 0)
         run: |
-          if [ -f ./restored/website_backup.zip ]; then
-            unzip -q ./restored/website_backup.zip -d ./site
-          elif [ -f ./restored/website_backup.tar.gz ]; then
-            tar -xzf ./restored/website_backup.tar.gz -C ./site
+          if [ -f ./restored/website_backup.7z ]; then
+            7za x ./restored/website_backup.7z -o./site -y -bd 2>/dev/null || true
+          elif [ -f ./restored/website_backup.zip ]; then
+            unzip -q ./restored/website_backup.zip -d ./site || true
           fi
-          [ -f ./restored/wget-logs.tar.gz ] && tar -xzf ./restored/wget-logs.tar.gz -C ./
           rm -rf ./restored
 
-      - name: 📦 Install dependencies
+      - name: 📦 Install download tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq wget wget2 zip unzip tar parallel jq curl nodejs npm
+          sudo apt-get install -y -qq \
+            wget wget2 zip unzip tar parallel jq curl \
+            nodejs npm p7zip-full wkhtmltopdf libxml2-utils \
+            build-essential python3-pip chromium-browser
           npm init -y > /dev/null 2>&1
-          npm install puppeteer single-file-cli lunr html-minifier-terser csso-cli terser express > /dev/null 2>&1
+          npm install \
+            puppeteer \
+            playwright \
+            single-file-cli \
+            lunr \
+            html-minifier-terser \
+            csso-cli \
+            terser \
+            express \
+            ws \
+            axe-core \
+            lighthouse \
+            @wappalyzer/wappalyzer \
+            > /dev/null 2>&1
+          npx playwright install chromium 2>/dev/null || true
 
-      - name: 🌐 Subdomain enumeration
-        if: inputs.subdomain_scan || inputs.turbo_mode
+      # ── Auth setup ────────────────────────────────────────────────────────
+      - name: 🔑 Setup authentication
         run: |
-          DOMAIN="${{ steps.domain.outputs.domain }}"
-          curl -s "https://crt.sh/?q=%25.$DOMAIN&output=json" | jq -r '.[].name_value' 2>/dev/null | sed 's/\*\.//g' | sort -u > ./tmp/crtsh.txt || true
-          curl -s "https://otx.alienvault.com/api/v1/indicators/domain/$DOMAIN/passive_dns" | jq -r '.passive_dns[].hostname' 2>/dev/null | sort -u > ./tmp/alienvault.txt || true
-          cat ./tmp/crtsh.txt ./tmp/alienvault.txt 2>/dev/null | grep -F ".$DOMAIN" | sort -u > ./tmp/subdomains.txt || echo "" > ./tmp/subdomains.txt
-          echo "Found $(wc -l < ./tmp/subdomains.txt) subdomains."
+          mkdir -p ./tmp/auth
+          AUTH_TYPE="${{ inputs.auth_type }}"
 
-      - name: 🕰️ Wayback Machine historical URLs
-        if: inputs.wayback_urls || inputs.turbo_mode
-        run: |
-          DOMAIN="${{ steps.domain.outputs.domain }}"
-          curl -s "http://web.archive.org/cdx/search/cdx?url=*.$DOMAIN/*&output=text&fl=original&collapse=urlkey" | sort -u > ./tmp/wayback.txt || true
-          curl -s "http://web.archive.org/cdx/search/cdx?url=$DOMAIN/*&output=text&fl=original&collapse=urlkey" | sort -u >> ./tmp/wayback.txt || true
-          sort -u ./tmp/wayback.txt -o ./tmp/wayback_all.txt 2>/dev/null || echo "" > ./tmp/wayback_all.txt
-          echo "Collected $(wc -l < ./tmp/wayback_all.txt) historical URLs."
-
-      - name: ⛏️ Scrape JS endpoints & secrets
-        if: inputs.javascript_scrape || inputs.turbo_mode
-        run: |
-          cat ./tmp/wayback_all.txt 2>/dev/null | grep -E '\.js(\?|$)' > ./tmp/js_files.txt || echo "" > ./tmp/js_files.txt
-          mkdir -p ./tmp/js_dump
-          while read url; do
-            curl -sL "$url" -o "./tmp/js_dump/$(basename "$url")" 2>/dev/null || true
-          done < ./tmp/js_files.txt
-          grep -Eroh '(https?://[^"'"'"' ]+|"/api/[^"'"'"' ]+)"?' ./tmp/js_dump/ 2>/dev/null | tr -d '"' | sort -u > ./tmp/js_endpoints.txt || echo "" > ./tmp/js_endpoints.txt
-          grep -Eroh '[a-zA-Z0-9+/=]{32,}' ./tmp/js_dump/ 2>/dev/null | sort -u > ./tmp/js_secrets.txt || echo "" > ./tmp/js_secrets.txt
-          echo "Endpoints: $(wc -l < ./tmp/js_endpoints.txt), secrets: $(wc -l < ./tmp/js_secrets.txt)"
-
-      - name: 📋 Discover OpenAPI specs
-        if: inputs.discover_openapi || inputs.turbo_mode
-        run: |
-          for path in /swagger/v1/swagger.json /api-docs /openapi.json /swagger.json /api/swagger.json; do
-            curl -sL "${{ steps.domain.outputs.url }}$path" -o "./tmp/openapi_$(echo $path | md5sum | cut -d' ' -f1).json" 2>/dev/null || true
-          done
-          ls ./tmp/openapi_*.json 2>/dev/null | while read f; do
-            jq empty "$f" 2>/dev/null && cp "$f" ./site/__openapi_spec.json && break
-          done
-          [ -f ./site/__openapi_spec.json ] && echo "OpenAPI spec saved." || echo "No spec found."
-
-      - name: 🧩 Assemble master URL list (DOMAIN‑ONLY)
-        id: url_list
-        run: |
-          DOMAIN="${{ steps.domain.outputs.domain }}"
-          {
-            echo "${{ steps.domain.outputs.url }}"
-            cat ./tmp/subdomains.txt 2>/dev/null | sed "s|^|https://|"
-            cat ./tmp/wayback_all.txt 2>/dev/null
-            cat ./tmp/js_endpoints.txt 2>/dev/null
-          } | sort -u | grep -iE "https?://[^/]*$DOMAIN" > ./tmp/master_urls.txt
-          echo "count=$(wc -l < ./tmp/master_urls.txt)" >> $GITHUB_OUTPUT
-          echo "Total unique URLs to crawl (domain‑only): $(wc -l < ./tmp/master_urls.txt)"
-
-      - name: 🔧 Build wget2 command
-        id: wget_cmd
-        run: |
-          WGET="wget2 --mirror --convert-links --adjust-extension --page-requisites --no-parent \
-            --recursive --level=5 --wait=0.5 --random-wait --limit-rate=2M \
-            --max-redirect=20 --timeout=30 --tries=3 \
-            --user-agent='${{ inputs.user_agent }}' \
-            --directory-prefix=./site \
-            --robots=on --tries=3 --retry-connrefused \
-            --input-file=../tmp/master_urls.txt"
-          if [ -n "${{ inputs.basic_auth_user }}" ] && [ -n "${{ secrets.BASIC_AUTH_PASSWORD }}" ]; then
-            WGET+=" --http-user='${{ inputs.basic_auth_user }}' --http-password='${{ secrets.BASIC_AUTH_PASSWORD }}'"
-          fi
-          if [ -n "${{ secrets.COOKIES }}" ]; then
-            WGET+=" --header='Cookie: ${{ secrets.COOKIES }}'"
-          fi
-          if [ -n "${{ secrets.CUSTOM_HEADERS }}" ]; then
-            echo "${{ secrets.CUSTOM_HEADERS }}" | jq -r 'to_entries[] | " --header=\"\(.key): \(.value)\""' | tr -d '\n' > ./tmp/custom_headers.txt
-            WGET+=" $(cat ./tmp/custom_headers.txt)"
-          fi
+          # Bearer token via login script
           if [ -n "${{ secrets.LOGIN_SCRIPT }}" ]; then
-            echo "${{ secrets.LOGIN_SCRIPT }}" > ./tmp/login.js
-            TOKEN=$(node ./tmp/login.js 2>/dev/null || echo "")
-            [ -n "$TOKEN" ] && WGET+=" --header='Authorization: Bearer $TOKEN'"
+            echo "${{ secrets.LOGIN_SCRIPT }}" > ./tmp/auth/login.js
+            TOKEN=$(node ./tmp/auth/login.js 2>/dev/null || echo "")
+            [ -n "$TOKEN" ] && echo "$TOKEN" > ./tmp/auth/token.txt
           fi
-          WGET+=" ${{ inputs.extra_wget_flags }}"
-          if [ ${{ inputs.resume_run_id }} != 0 ] && [ -d ./site ] && [ "$(ls -A ./site 2>/dev/null)" ]; then
-            WGET+=" --continue"
-          fi
-          echo "cmd=$WGET" >> $GITHUB_OUTPUT
 
+          # Cookie jar
+          if [ -n "${{ secrets.COOKIES }}" ]; then
+            echo "${{ secrets.COOKIES }}" > ./tmp/auth/cookies.txt
+          fi
+
+          # OAuth2 client credentials flow
+          if [ "$AUTH_TYPE" = "oauth2" ] && [ -n "${{ secrets.OAUTH2_TOKEN_URL }}" ]; then
+            curl -sX POST "${{ secrets.OAUTH2_TOKEN_URL }}" \
+              -d "grant_type=client_credentials" \
+              -d "client_id=${{ secrets.OAUTH2_CLIENT_ID }}" \
+              -d "client_secret=${{ secrets.OAUTH2_CLIENT_SECRET }}" \
+              | jq -r '.access_token' > ./tmp/auth/token.txt 2>/dev/null || true
+          fi
+
+          echo "✅ Auth configured for type: $AUTH_TYPE"
+
+      # ── wget2 parallel mirror ─────────────────────────────────────────────
       - name: ⚡ wget2 parallel mirror
         run: |
-          cd ./site
-          eval "${{ steps.wget_cmd.outputs.cmd }}" 2>&1 | tee ../wget-logs/wget.log
-          cd ..
+          BASE="${{ needs.discover.outputs.base_url }}"
+          DOMAIN="${{ needs.discover.outputs.domain }}"
+          WORKERS="${{ inputs.concurrent_workers || 4 }}"
+          DEPTH="${{ inputs.depth || 5 }}"
 
-      - name: 🖥️ Puppeteer – Render, intercept, generate Postman collection
-        if: inputs.turbo_mode || inputs.infinite_scroll || inputs.capture_api
+          # Build wget2 arguments
+          WGET_ARGS=(
+            --mirror
+            --convert-links
+            --adjust-extension
+            --page-requisites
+            --no-parent
+            --recursive
+            "--level=$DEPTH"
+            "--wait=0.2"
+            "--random-wait"
+            "--limit-rate=2M"
+            "--max-redirect=20"
+            "--timeout=30"
+            "--tries=3"
+            "--retry-connrefused"
+            "--user-agent=${{ inputs.user_agent }}"
+            "--directory-prefix=./site"
+            "--robots=on"
+            "--warc-file=./output/archive"
+            "--warc-cdx=on"
+            "--warc-header=operator: WebArchiver/9.0"
+            "--input-file=./tmp/master_urls.txt"
+          )
+
+          # Rate limiting
+          if [ "${{ inputs.rate_limit_rps }}" != "0" ]; then
+            WGET_ARGS+=("--wait=$(echo "scale=3; 1/${{ inputs.rate_limit_rps || 5 }}" | bc)")
+          fi
+
+          # Basic auth
+          if [ -n "${{ inputs.basic_auth_user }}" ] && [ -n "${{ secrets.BASIC_AUTH_PASSWORD }}" ]; then
+            WGET_ARGS+=("--http-user=${{ inputs.basic_auth_user }}")
+            WGET_ARGS+=("--http-password=${{ secrets.BASIC_AUTH_PASSWORD }}")
+          fi
+
+          # Bearer token
+          if [ -f ./tmp/auth/token.txt ]; then
+            TOKEN=$(cat ./tmp/auth/token.txt)
+            WGET_ARGS+=("--header=Authorization: Bearer $TOKEN")
+          fi
+
+          # Cookie header
+          if [ -n "${{ secrets.COOKIES }}" ]; then
+            WGET_ARGS+=("--header=Cookie: ${{ secrets.COOKIES }}")
+          fi
+
+          # Custom headers from secret JSON
+          if [ -n "${{ secrets.CUSTOM_HEADERS }}" ]; then
+            echo "${{ secrets.CUSTOM_HEADERS }}" | \
+              jq -r 'to_entries[] | "--header=\(.key): \(.value)"' \
+              >> ./tmp/extra_args.txt 2>/dev/null || true
+            while IFS= read -r arg; do WGET_ARGS+=("$arg"); done < ./tmp/extra_args.txt
+          fi
+
+          # Resume flag
+          if [ "${{ inputs.resume_run_id }}" != "0" ] && [ -d ./site ] && [ "$(ls -A ./site 2>/dev/null)" ]; then
+            WGET_ARGS+=("--continue")
+          fi
+
+          # Extra flags
+          [ -n "${{ inputs.extra_wget_flags }}" ] && \
+            IFS=' ' read -ra EXTRA <<< "${{ inputs.extra_wget_flags }}" && \
+            WGET_ARGS+=("${EXTRA[@]}")
+
+          echo "🚀 Starting wget2 with ${#WGET_ARGS[@]} arguments..."
+          wget2 "${WGET_ARGS[@]}" 2>&1 | tee ./wget-logs/wget.log || true
+          echo "✅ wget2 complete"
+
+      # ── Puppeteer deep render ─────────────────────────────────────────────
+      - name: 🖥️ Puppeteer – JS render, API capture, screenshots
+        if: inputs.turbo_mode || inputs.infinite_scroll || inputs.capture_api || inputs.screenshot_gallery
+        env:
+          WEBSITE_URL:        ${{ needs.discover.outputs.base_url }}
+          DOMAIN:             ${{ needs.discover.outputs.domain }}
+          INFINITE_SCROLL:    ${{ inputs.infinite_scroll || inputs.turbo_mode }}
+          CAPTURE_API:        ${{ inputs.capture_api || inputs.turbo_mode }}
+          SCREENSHOT_GALLERY: ${{ inputs.screenshot_gallery || inputs.turbo_mode }}
+          COOKIE_BYPASS:      ${{ inputs.cookie_bypass || inputs.turbo_mode }}
+          SHADOW_DOM:         ${{ inputs.shadow_dom || inputs.turbo_mode }}
+          SSE_CAPTURE:        ${{ inputs.sse_capture || inputs.turbo_mode }}
+          AUTH_HEADER:        ${{ secrets.AUTH_HEADER || '' }}
         run: |
-          export WEBSITE_URL="${{ steps.domain.outputs.url }}"
-          export INFINITE_SCROLL="${{ inputs.infinite_scroll || inputs.turbo_mode }}"
-          export CAPTURE_API="${{ inputs.capture_api || inputs.turbo_mode }}"
-          cat <<'SCRIPT' > pptr-deep.js
+          cat << 'PPTR_SCRIPT' > ./pptr-deep.js
           const puppeteer = require('puppeteer');
           const fs = require('fs');
           const path = require('path');
+
+          const VIEWPORTS = {
+            desktop: { width: 1920, height: 1080, deviceScaleFactor: 1, isMobile: false },
+            tablet:  { width: 768,  height: 1024, deviceScaleFactor: 2, isMobile: true },
+            mobile:  { width: 390,  height: 844,  deviceScaleFactor: 3, isMobile: true }
+          };
+
+          const COOKIE_SELECTORS = [
+            '[id*=cookie] button[class*=accept]', '[id*=cookie] button[class*=agree]',
+            '[class*=cookie-banner] button', '[class*=consent] button[class*=accept]',
+            '#onetrust-accept-btn-handler', '.js-accept-cookies',
+            '[data-testid*=cookie] button', 'button[aria-label*="Accept"]',
+            '.cc-btn.cc-allow', '#cookieConsentOKButton', '.cookie-notice-container button'
+          ];
+
           (async () => {
-            const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });
+            const browser = await puppeteer.launch({
+              headless: 'new',
+              args: [
+                '--no-sandbox', '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage', '--disable-gpu',
+                '--enable-features=NetworkService',
+                '--ignore-certificate-errors'
+              ]
+            });
+
             const page = await browser.newPage();
+            await page.setViewport(VIEWPORTS.desktop);
+            await page.setUserAgent(process.env.npm_package_description || 'WebArchiver/9.0');
+
+            // Set auth header if provided
+            if (process.env.AUTH_HEADER) {
+              const [key, ...val] = process.env.AUTH_HEADER.split(':');
+              await page.setExtraHTTPHeaders({ [key.trim()]: val.join(':').trim() });
+            }
+
             const visited = new Set();
             const toVisit = [process.env.WEBSITE_URL];
             const apiResponses = [];
             const wsMessages = [];
+            const sseMessages = [];
+            const errors = [];
+
+            // Request interception
             await page.setRequestInterception(true);
             page.on('request', req => req.continue());
+
+            // API response capture
             page.on('response', async (res) => {
+              const url = res.url();
               const ct = res.headers()['content-type'] || '';
-              if (/json|xml|javascript/.test(ct)) {
+              const status = res.status();
+
+              if (/json|xml|javascript|graphql|protobuf/.test(ct)) {
                 try {
-                  const body = await res.text();
-                  apiResponses.push({ url: res.url(), method: res.request().method(), status: res.status(), headers: res.headers(), body: body.slice(0,100000) });
+                  const body = await res.text().catch(() => '');
+                  apiResponses.push({
+                    url, method: res.request().method(),
+                    status, headers: res.headers(),
+                    body: body.slice(0, 200000),
+                    timestamp: new Date().toISOString()
+                  });
+                } catch(e) {}
+              }
+
+              // Detect SSE streams
+              if (ct.includes('text/event-stream') && process.env.SSE_CAPTURE === 'true') {
+                try {
+                  const body = await res.text().catch(() => '');
+                  sseMessages.push({ url, body: body.slice(0, 50000) });
                 } catch(e) {}
               }
             });
+
+            // CDP for WebSocket capture
             const cdp = await page.target().createCDPSession();
             await cdp.send('Network.enable');
-            cdp.on('Network.webSocketFrameReceived', ({ response }) => wsMessages.push({ type:'received', payload: response.payloadData.slice(0,50000) }));
-            cdp.on('Network.webSocketFrameSent', ({ response }) => wsMessages.push({ type:'sent', payload: response.payloadData.slice(0,50000) }));
-            while (toVisit.length && visited.size < 100) {
+            cdp.on('Network.webSocketFrameReceived', ({ requestId, response }) =>
+              wsMessages.push({ type:'recv', id: requestId, payload: response.payloadData.slice(0,50000), ts: Date.now() })
+            );
+            cdp.on('Network.webSocketFrameSent', ({ requestId, response }) =>
+              wsMessages.push({ type:'sent', id: requestId, payload: response.payloadData.slice(0,50000), ts: Date.now() })
+            );
+
+            const MAX_PAGES = 150;
+
+            while (toVisit.length && visited.size < MAX_PAGES) {
               const url = toVisit.shift();
-              if (visited.has(url)) continue;
-              visited.add(url);
+              if (!url || visited.has(url)) continue;
+
+              // Domain check
               try {
-                await page.goto(url, { waitUntil: 'networkidle0', timeout: 30000 });
+                const parsedUrl = new URL(url);
+                if (!parsedUrl.hostname.includes(process.env.DOMAIN)) continue;
+              } catch(e) { continue; }
+
+              visited.add(url);
+              console.log(`[${visited.size}/${MAX_PAGES}] Rendering: ${url}`);
+
+              try {
+                await page.goto(url, { waitUntil: 'networkidle0', timeout: 45000 });
+
+                // Cookie consent bypass
+                if (process.env.COOKIE_BYPASS === 'true') {
+                  for (const sel of ${JSON.stringify(COOKIE_SELECTORS)}) {
+                    try {
+                      const btn = await page.$(sel);
+                      if (btn) { await btn.click(); await page.waitForTimeout(500); break; }
+                    } catch(e) {}
+                  }
+                }
+
+                // Infinite scroll simulation
                 if (process.env.INFINITE_SCROLL === 'true') {
                   await page.evaluate(async () => {
                     await new Promise(resolve => {
-                      let totalHeight = 0;
+                      let total = 0;
+                      const distance = 200;
                       const timer = setInterval(() => {
-                        window.scrollBy(0, 100);
-                        totalHeight += 100;
-                        if (totalHeight >= document.body.scrollHeight) { clearInterval(timer); resolve(); }
-                      }, 100);
+                        window.scrollBy(0, distance);
+                        total += distance;
+                        if (total >= document.body.scrollHeight || total > 50000) {
+                          clearInterval(timer); resolve();
+                        }
+                      }, 80);
                     });
                   });
+                  await page.waitForTimeout(1000);
                 }
-                const html = await page.content();
+
+                // Extract Shadow DOM content
+                let html = await page.content();
+                if (process.env.SHADOW_DOM === 'true') {
+                  const shadowContent = await page.evaluate(() => {
+                    const extractShadow = (root) => {
+                      let content = '';
+                      root.querySelectorAll('*').forEach(el => {
+                        if (el.shadowRoot) {
+                          content += el.shadowRoot.innerHTML;
+                          content += extractShadow(el.shadowRoot);
+                        }
+                      });
+                      return content;
+                    };
+                    return extractShadow(document);
+                  });
+                  // Inject shadow DOM content as comment for archival
+                  html = html.replace('</body>', `<!-- SHADOW-DOM-CONTENT:${Buffer.from(shadowContent).toString('base64')} --></body>`);
+                }
+
+                // Save rendered HTML
                 const urlPath = new URL(url).pathname.replace(/\/$/, '') || '/index';
                 const filePath = path.join('./site', urlPath, 'index.html');
                 fs.mkdirSync(path.dirname(filePath), { recursive: true });
                 fs.writeFileSync(filePath, html);
-                const links = await page.$$eval('a[href]', as => as.map(a => a.href));
+
+                // Screenshots
+                if (process.env.SCREENSHOT_GALLERY === 'true') {
+                  const safeName = url.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 80);
+                  fs.mkdirSync('./site/__screenshots', { recursive: true });
+
+                  for (const [vp_name, vp] of Object.entries(${JSON.stringify(VIEWPORTS)})) {
+                    await page.setViewport(vp);
+                    await page.screenshot({
+                      path: `./site/__screenshots/${safeName}_${vp_name}.png`,
+                      fullPage: true
+                    });
+                  }
+                  await page.setViewport(VIEWPORTS.desktop);
+                }
+
+                // Collect links
+                const links = await page.evaluate(() =>
+                  [...document.querySelectorAll('a[href]')].map(a => a.href)
+                );
                 links.forEach(l => { if (!visited.has(l) && !toVisit.includes(l)) toVisit.push(l); });
-              } catch(e) { console.error(`Failed to render ${url}: ${e.message}`); }
+
+                // PWA / Service Worker detection
+                const swRegs = await page.evaluate(async () => {
+                  if ('serviceWorker' in navigator) {
+                    const regs = await navigator.serviceWorker.getRegistrations();
+                    return regs.map(r => ({ scope: r.scope, scriptURL: r.active?.scriptURL }));
+                  }
+                  return [];
+                }).catch(() => []);
+                if (swRegs.length) {
+                  fs.writeFileSync('./site/__service_workers.json',
+                    JSON.stringify(swRegs, null, 2));
+                }
+
+                // IndexedDB dump
+                if (process.env.PWA_EXTRACT === 'true') {
+                  const idbData = await page.evaluate(async () => {
+                    return new Promise(resolve => {
+                      const dbs = {};
+                      if (indexedDB.databases) {
+                        indexedDB.databases().then(dbList => resolve(dbList)).catch(() => resolve({}));
+                      } else { resolve({}); }
+                    });
+                  }).catch(() => ({}));
+                  if (idbData) {
+                    fs.writeFileSync('./site/__indexeddb.json', JSON.stringify(idbData, null, 2));
+                  }
+                }
+
+              } catch(e) {
+                errors.push({ url, error: e.message, ts: new Date().toISOString() });
+                console.error(`  ✗ Failed: ${e.message}`);
+              }
             }
+
+            // Build Postman collection
             if (process.env.CAPTURE_API === 'true') {
-              fs.writeFileSync('./site/__api_responses.json', JSON.stringify(apiResponses, null, 2));
+              fs.writeFileSync('./site/__api_responses.json',
+                JSON.stringify(apiResponses, null, 2));
+
               const postmanCollection = {
-                info: { name: new URL(process.env.WEBSITE_URL).hostname, schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json' },
-                item: apiResponses.map(r => ({
-                  name: r.url.split('/').pop() || r.url,
-                  request: { method: r.method, url: r.url, header: Object.entries(r.headers).map(([k,v]) => ({ key: k, value: v })) },
-                  response: []
+                info: {
+                  name: new URL(process.env.WEBSITE_URL).hostname,
+                  schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+                  description: `Auto-generated by WebArchiver/9.0 at ${new Date().toISOString()}`
+                },
+                item: apiResponses.reduce((acc, r) => {
+                  const group = r.url.split('/')[3] || 'root';
+                  let folder = acc.find(f => f.name === group);
+                  if (!folder) { folder = { name: group, item: [] }; acc.push(folder); }
+                  folder.item.push({
+                    name: `${r.method} ${r.url.split('/').pop() || '/'}`,
+                    request: {
+                      method: r.method,
+                      url: { raw: r.url, host: [new URL(r.url).hostname], path: new URL(r.url).pathname.split('/').filter(Boolean) },
+                      header: Object.entries(r.headers || {}).map(([k,v]) => ({ key: k, value: v }))
+                    },
+                    response: [{
+                      name: 'Captured Response',
+                      status: String(r.status),
+                      code: r.status,
+                      header: Object.entries(r.headers || {}).map(([k,v]) => ({ key: k, value: v })),
+                      body: r.body?.slice(0, 10000)
+                    }]
+                  });
+                  return acc;
+                }, [])
+              };
+              fs.writeFileSync('./site/__postman_collection.json',
+                JSON.stringify(postmanCollection, null, 2));
+
+              // Insomnia export
+              const insomniaExport = {
+                _type: 'export',
+                __export_format: 4,
+                __export_date: new Date().toISOString(),
+                resources: apiResponses.map((r, i) => ({
+                  _id: `req_${i}`,
+                  _type: 'request',
+                  name: `${r.method} ${r.url}`,
+                  url: r.url,
+                  method: r.method,
+                  headers: Object.entries(r.headers || {}).map(([name, value]) => ({ name, value }))
                 }))
               };
-              fs.writeFileSync('./site/__api_collection.json', JSON.stringify(postmanCollection, null, 2));
+              fs.writeFileSync('./site/__insomnia_export.json',
+                JSON.stringify(insomniaExport, null, 2));
             }
+
+            // WebSocket & SSE dumps
             fs.writeFileSync('./site/__websockets.json', JSON.stringify(wsMessages, null, 2));
-            const ls = await page.evaluate(() => JSON.stringify(localStorage));
-            const ss = await page.evaluate(() => JSON.stringify(sessionStorage));
+            fs.writeFileSync('./site/__sse_streams.json', JSON.stringify(sseMessages, null, 2));
+
+            // Browser storage
+            const ls = await page.evaluate(() => { try { return JSON.stringify({...localStorage}); } catch(e) { return '{}'; } });
+            const ss = await page.evaluate(() => { try { return JSON.stringify({...sessionStorage}); } catch(e) { return '{}'; } });
             fs.writeFileSync('./site/__localStorage.json', ls);
             fs.writeFileSync('./site/__sessionStorage.json', ss);
-            await browser.close();
-          })();
-          SCRIPT
-          node pptr-deep.js
 
-      - name: ⚡ API fuzzing
+            // Error log
+            fs.writeFileSync('./site/__render_errors.json', JSON.stringify(errors, null, 2));
+
+            await browser.close();
+            console.log(`\n✅ Rendered ${visited.size} pages, captured ${apiResponses.length} API calls`);
+          })();
+          PPTR_SCRIPT
+          node ./pptr-deep.js
+
+      # ── GraphQL introspection ─────────────────────────────────────────────
+      - name: 🔬 GraphQL introspection + schema export
+        if: inputs.graphql_introspect || inputs.turbo_mode
+        run: |
+          BASE="${{ needs.discover.outputs.base_url }}"
+          INTROSPECTION_QUERY='{"query":"{\n  __schema {\n    queryType { name }\n    mutationType { name }\n    types { name kind description fields { name type { name kind } } }\n  }\n}"}'
+
+          for endpoint in /graphql /api/graphql /graphql/v1 /v1/graphql \
+                          /gql /query /api/query; do
+            RESPONSE=$(curl -sL --max-time 15 \
+              -H "Content-Type: application/json" \
+              -H "Accept: application/json" \
+              -d "$INTROSPECTION_QUERY" \
+              "$BASE$endpoint" 2>/dev/null)
+
+            if echo "$RESPONSE" | jq -e '.__schema or .data.__schema' > /dev/null 2>&1; then
+              echo "$RESPONSE" > ./site/__graphql_schema.json
+              echo "✅ GraphQL schema found at $endpoint"
+
+              # Generate SDL from introspection
+              echo "$RESPONSE" | jq -r '
+                (.data.__schema // .__schema).types[]
+                | select(.kind == "OBJECT" and (.name | startswith("__") | not))
+                | "type \(.name) {\n" +
+                  ( .fields[]? | "  \(.name): \(.type.name // .type.kind)\n" ) +
+                  "}\n"
+              ' > ./site/__graphql_schema.graphql 2>/dev/null || true
+
+              break
+            fi
+          done
+          [ -f ./site/__graphql_schema.json ] || echo '{}' > ./site/__graphql_schema.json
+
+      # ── gRPC detection ────────────────────────────────────────────────────
+      - name: 📡 gRPC/Protobuf endpoint detection
+        if: inputs.grpc_detect || inputs.turbo_mode
+        run: |
+          BASE="${{ needs.discover.outputs.base_url }}"
+          DOMAIN="${{ needs.discover.outputs.domain }}"
+          mkdir -p ./site/__grpc
+
+          # Probe for gRPC-Web endpoints
+          for path in /grpc /api/grpc /proto /service; do
+            STATUS=$(curl -sI --max-time 10 \
+              -H "Content-Type: application/grpc-web+proto" \
+              -H "Accept: application/grpc-web+proto" \
+              -w "%{http_code}" -o /dev/null "$BASE$path" 2>/dev/null || echo "000")
+            echo "$STATUS $BASE$path" >> ./site/__grpc/probes.txt
+          done
+
+          # Scan for .proto file references in JS
+          if [ -f ./site/__api_responses.json ]; then
+            grep -oE '[a-zA-Z0-9/_-]+\.proto' ./site/__api_responses.json | \
+              sort -u > ./site/__grpc/proto_refs.txt || true
+          fi
+          echo "✅ gRPC probe complete"
+
+      # ── WASM extraction ───────────────────────────────────────────────────
+      - name: 🧩 WASM binary extraction + analysis
+        if: inputs.wasm_extract || inputs.turbo_mode
+        run: |
+          BASE="${{ needs.discover.outputs.base_url }}"
+          mkdir -p ./site/__wasm
+
+          # Find WASM references from downloaded HTML/JS
+          find ./site -name "*.html" -o -name "*.js" 2>/dev/null | \
+            xargs grep -lh '\.wasm' 2>/dev/null | head -20 | while IFS= read -r f; do
+              grep -oE '(https?://[^"'"'"' ]+|[./][^"'"'"' ]+)\.wasm' "$f" 2>/dev/null
+            done | sort -u > ./site/__wasm/wasm_urls.txt || true
+
+          # Download WASM files
+          while IFS= read -r wasm_url; do
+            [[ "$wasm_url" != http* ]] && wasm_url="$BASE/$wasm_url"
+            fname=$(basename "$wasm_url")
+            curl -sL --max-time 30 "$wasm_url" -o "./site/__wasm/$fname" 2>/dev/null && \
+              echo "✅ Downloaded: $fname" || true
+          done < ./site/__wasm/wasm_urls.txt
+
+          # Basic WASM analysis using Node.js
+          cat << 'WASM_ANALYZE' > ./analyze_wasm.js
+          const fs = require('fs');
+          const path = require('path');
+
+          const wasmDir = './site/__wasm';
+          const results = [];
+          const files = fs.readdirSync(wasmDir).filter(f => f.endsWith('.wasm'));
+
+          for (const file of files) {
+            const data = fs.readFileSync(path.join(wasmDir, file));
+            // Check magic bytes: 0x00 0x61 0x73 0x6d
+            const isWasm = data[0] === 0x00 && data[1] === 0x61 && data[2] === 0x73 && data[3] === 0x6d;
+            const version = isWasm ? data.readUInt32LE(4) : null;
+            // Extract string references (imports/exports are ASCII)
+            const strings = [];
+            for (let i = 0; i < data.length - 1; i++) {
+              if (data[i] >= 0x20 && data[i] <= 0x7e) {
+                let s = '';
+                let j = i;
+                while (j < data.length && data[j] >= 0x20 && data[j] <= 0x7e) s += String.fromCharCode(data[j++]);
+                if (s.length > 4 && s.length < 200) { strings.push(s); i = j - 1; }
+              }
+            }
+            results.push({ file, size: data.length, isWasm, version, uniqueStrings: [...new Set(strings)].slice(0, 50) });
+          }
+          fs.writeFileSync('./site/__wasm/analysis.json', JSON.stringify(results, null, 2));
+          console.log(`Analyzed ${files.length} WASM files`);
+          WASM_ANALYZE
+          node ./analyze_wasm.js 2>/dev/null || true
+
+      # ── JS endpoint extraction ────────────────────────────────────────────
+      - name: ⛏️ JS endpoint + secret extraction
+        if: inputs.javascript_scrape || inputs.turbo_mode
+        run: |
+          BASE="${{ needs.discover.outputs.base_url }}"
+          mkdir -p ./tmp/js_dump
+
+          # Collect JS file URLs from downloaded content
+          {
+            find ./site -name "*.js" -not -path "*/__*" 2>/dev/null | head -200
+            [ -f ./tmp/wayback/all.txt ] && \
+              grep -E '\.js(\?|$)' ./tmp/wayback/all.txt | head -200
+          } | sort -u > ./tmp/js_files_to_scan.txt || true
+
+          # Download any JS not yet saved
+          while IFS= read -r js_url; do
+            [[ "$js_url" == http* ]] && \
+              curl -sL --max-time 15 "$js_url" >> ./tmp/js_dump/combined.js 2>/dev/null || true
+          done < <(grep 'http' ./tmp/js_files_to_scan.txt | head -100)
+
+          # Also scan already-downloaded JS
+          find ./site -name "*.js" -not -path "*/__*" 2>/dev/null | head -100 | \
+            xargs cat 2>/dev/null >> ./tmp/js_dump/combined.js || true
+
+          JS="./tmp/js_dump/combined.js"
+
+          # Extract endpoints
+          grep -oEh \
+            '(https?://[a-zA-Z0-9._/-]{5,200}|["\x27]/(?:api|v[0-9]|graphql|rest|endpoint|service)[a-zA-Z0-9./_?=-]{2,150}["\x27])' \
+            "$JS" 2>/dev/null | tr -d '"'"'" | sort -u \
+            > ./tmp/js_endpoints.txt || echo "" > ./tmp/js_endpoints.txt
+
+          # Secret patterns
+          cat << 'SECRET_JS' > ./scan_secrets.js
+          const fs = require('fs');
+          const content = fs.existsSync('./tmp/js_dump/combined.js')
+            ? fs.readFileSync('./tmp/js_dump/combined.js', 'utf8') : '';
+
+          const patterns = [
+            { name: 'AWS Key',        re: /AKIA[0-9A-Z]{16}/g },
+            { name: 'AWS Secret',     re: /[a-zA-Z0-9+/]{40}(?=[^a-zA-Z0-9+/]|$)/g },
+            { name: 'Google API',     re: /AIza[0-9A-Za-z_-]{35}/g },
+            { name: 'GitHub Token',   re: /ghp_[a-zA-Z0-9]{36}/g },
+            { name: 'Slack Token',    re: /xox[baprs]-[0-9A-Za-z-]{10,200}/g },
+            { name: 'Stripe Key',     re: /sk_(live|test)_[0-9a-zA-Z]{24,}/g },
+            { name: 'Stripe Pub',     re: /pk_(live|test)_[0-9a-zA-Z]{24,}/g },
+            { name: 'Twilio SID',     re: /AC[a-z0-9]{32}/g },
+            { name: 'Sendgrid',       re: /SG\.[a-zA-Z0-9_-]{22}\.[a-zA-Z0-9_-]{43}/g },
+            { name: 'Firebase',       re: /[a-zA-Z0-9-]+\.firebaseio\.com/g },
+            { name: 'JWT',            re: /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g },
+            { name: 'Private Key',    re: /-----BEGIN (?:RSA |EC )?PRIVATE KEY-----/g },
+            { name: 'Hardcoded PW',   re: /(?:password|passwd|pwd)\s*[:=]\s*["'][^"']{6,50}["']/gi },
+            { name: 'Generic Token',  re: /(?:api[_-]?key|access[_-]?token|secret[_-]?key)\s*[:=]\s*["'][a-zA-Z0-9+/=_-]{16,200}["']/gi },
+          ];
+
+          const found = [];
+          for (const { name, re } of patterns) {
+            const matches = [...new Set(content.match(re) || [])];
+            if (matches.length) found.push({ type: name, count: matches.length, samples: matches.slice(0, 5) });
+          }
+          fs.writeFileSync('./tmp/js_secrets.json', JSON.stringify(found, null, 2));
+          console.log(`Found ${found.reduce((a,b) => a + b.count, 0)} potential secrets across ${found.length} pattern types`);
+          SECRET_JS
+          node ./scan_secrets.js
+
+      # ── API fuzzing ───────────────────────────────────────────────────────
+      - name: ⚡ Advanced API path fuzzing
         if: inputs.fuzz_api || inputs.turbo_mode
         run: |
-          DOMAIN="${{ steps.domain.outputs.domain }}"
-          BASE="${{ steps.domain.outputs.url }}"
-          for word in api v1 v2 graphql login auth users posts comments admin health status metrics; do
-            for ext in "" ".json" ".xml"; do
-              curl -sL "$BASE/$word$ext" -o /dev/null -w "%{http_code} $BASE/$word$ext\n" 2>/dev/null >> ./tmp/fuzz_results.txt || true
+          BASE="${{ needs.discover.outputs.base_url }}"
+          mkdir -p ./tmp/fuzz
+
+          # Wordlist
+          WORDLIST=(
+            # Core API paths
+            api v1 v2 v3 v4 v5 graphql grpc rest rpc
+            # Auth
+            login logout auth oauth token refresh signup register
+            # User resources
+            users user me profile account accounts settings preferences
+            # Data
+            posts comments articles categories tags search
+            # Admin
+            admin dashboard panel control manage
+            # DevOps
+            health status metrics ping alive ready probe
+            # Docs
+            docs documentation swagger openapi api-docs
+            # Files
+            upload uploads files media images assets
+            # Payments
+            payments orders checkout cart billing subscriptions
+            # Debug
+            debug console trace logs error errors
+            # Common versioned
+            api/v1 api/v2 api/v3
+            # Hidden
+            internal private secret config configuration
+          )
+
+          EXTENSIONS=("" ".json" ".xml" ".yaml" ".yml" ".php" ".asp" ".aspx")
+
+          {
+            for word in "${WORDLIST[@]}"; do
+              for ext in "${EXTENSIONS[@]}"; do
+                echo "$BASE/$word$ext"
+              done
             done
+          } > ./tmp/fuzz/targets.txt
+
+          # Parallel fuzz
+          fuzz_url() {
+            local url="$1"
+            local result
+            result=$(curl -sL --max-time 8 -w "%{http_code} %{size_download} %{content_type}" \
+              -o /dev/null "$url" 2>/dev/null)
+            local code=$(echo "$result" | awk '{print $1}')
+            if [[ "$code" =~ ^(200|201|301|302|401|403)$ ]]; then
+              echo "$code $url $(echo "$result" | awk '{print $2}')b $(echo "$result" | awk '{$1=$2=""; print}' | xargs)"
+            fi
+          }
+          export -f fuzz_url
+
+          parallel -j 20 fuzz_url {} < ./tmp/fuzz/targets.txt \
+            > ./tmp/fuzz/results.txt 2>/dev/null || true
+          sort -u ./tmp/fuzz/results.txt -o ./tmp/fuzz/results.txt
+          echo "✅ Found $(wc -l < ./tmp/fuzz/results.txt) interesting endpoints"
+
+      # ── OpenAPI discovery ─────────────────────────────────────────────────
+      - name: 📋 OpenAPI / Swagger spec discovery
+        if: inputs.discover_openapi || inputs.turbo_mode
+        run: |
+          BASE="${{ needs.discover.outputs.base_url }}"
+          SPEC_PATHS=(
+            /swagger.json /swagger.yaml
+            /openapi.json /openapi.yaml /openapi.yml
+            /api-docs /api-docs.json /api-docs.yaml
+            /api/swagger.json /api/openapi.json
+            /swagger/v1/swagger.json /swagger/v2/swagger.json
+            /v1/swagger.json /v2/swagger.json /v3/openapi.json
+            /docs/swagger.json /.well-known/openid-configuration
+          )
+
+          for sp in "${SPEC_PATHS[@]}"; do
+            RESP=$(curl -sL --max-time 10 "$BASE$sp" 2>/dev/null)
+            if echo "$RESP" | jq -e '.openapi or .swagger or .paths' > /dev/null 2>&1; then
+              echo "$RESP" > ./site/__openapi_spec.json
+              echo "✅ OpenAPI spec found at $sp"
+              # Extract endpoint list
+              echo "$RESP" | jq -r '.paths | keys[]' 2>/dev/null \
+                | sed "s|^|$BASE|" >> ./tmp/js_endpoints.txt || true
+              break
+            fi
           done
-          grep -E '^(2|3)[0-9]{2} ' ./tmp/fuzz_results.txt | sort -u > ./tmp/api_fuzzed.txt
-          echo "Interesting endpoints: $(wc -l < ./tmp/api_fuzzed.txt)"
+          [ -f ./site/__openapi_spec.json ] || echo '{"info":"not found"}' > ./site/__openapi_spec.json
 
-      - name: 📄 SingleFile export
-        if: inputs.turbo_mode
+      # ── Technology fingerprinting ─────────────────────────────────────────
+      - name: 🔍 Technology fingerprinting
+        if: inputs.tech_fingerprint || inputs.turbo_mode
         run: |
-          npx single-file "${{ steps.domain.outputs.url }}" ./site/__selfcontained.html --browser-executable-path=$(which chromium-browser || which chromium || echo "")
+          BASE="${{ needs.discover.outputs.base_url }}"
+          cat << 'TECH_FP' > ./tech_fingerprint.js
+          const fs = require('fs');
+          const https = require('https');
+          const http = require('http');
 
-      - name: 📉 Minify
-        run: |
-          find ./site -name '*.html' -print0 | xargs -0 -n1 -P4 npx html-minifier-terser --collapse-whitespace --remove-comments --minify-css --minify-js -o {} {} 2>/dev/null || true
-          find ./site -name '*.css' -print0 | xargs -0 -n1 -P4 npx csso -i {} -o {} 2>/dev/null || true
-          find ./site -name '*.js' ! -path '*/__*' -print0 | xargs -0 -n1 -P4 npx terser {} -o {} --compress --mangle 2>/dev/null || true
+          const url = process.env.WEBSITE_URL || process.argv[2];
+          const content = fs.existsSync('./site/index.html')
+            ? fs.readFileSync('./site/index.html', 'utf8') : '';
 
-      - name: 🔎 Build search index
+          const signatures = [
+            // CMS
+            { name: 'WordPress',     pattern: /wp-content|wp-includes|wordpress/i, category: 'CMS' },
+            { name: 'Drupal',        pattern: /Drupal|drupal\.js|\/sites\/default/i, category: 'CMS' },
+            { name: 'Joomla',        pattern: /joomla|\/components\/com_/i, category: 'CMS' },
+            { name: 'Shopify',       pattern: /cdn\.shopify\.com|shopify\.com\/s\/files/i, category: 'Ecommerce' },
+            { name: 'Magento',       pattern: /mage\/|\/skin\/frontend\//i, category: 'Ecommerce' },
+            // JS Frameworks
+            { name: 'React',         pattern: /react\.development|react\.production|__reactFiber|_react/i, category: 'JS Framework' },
+            { name: 'Vue.js',        pattern: /vue\.runtime|__vue__|vue\.min\.js/i, category: 'JS Framework' },
+            { name: 'Angular',       pattern: /ng-version|angular\.min\.js|@angular\//i, category: 'JS Framework' },
+            { name: 'Next.js',       pattern: /__NEXT_DATA__|_next\/static/i, category: 'JS Framework' },
+            { name: 'Nuxt.js',       pattern: /__NUXT__|_nuxt\//i, category: 'JS Framework' },
+            { name: 'Svelte',        pattern: /svelte|__svelte/i, category: 'JS Framework' },
+            { name: 'Ember.js',      pattern: /ember\.debug|ember\.min|EmberENV/i, category: 'JS Framework' },
+            // Analytics
+            { name: 'Google Analytics', pattern: /gtag\(|google-analytics\.com\/analytics\.js|_gaq\.push/i, category: 'Analytics' },
+            { name: 'Google Tag Mgr',   pattern: /googletagmanager\.com\/gtm\.js/i, category: 'Analytics' },
+            { name: 'Mixpanel',         pattern: /mixpanel\.com\/lib|mixpanel\.init/i, category: 'Analytics' },
+            { name: 'Segment',          pattern: /segment\.com\/analytics\.js|analytics\.load/i, category: 'Analytics' },
+            // CDN / Hosting
+            { name: 'Cloudflare',    pattern: /cloudflare\.com|cf-ray|__cfduid/i, category: 'CDN' },
+            { name: 'AWS CloudFront',pattern: /cloudfront\.net|x-amz-/i, category: 'CDN' },
+            { name: 'Fastly',        pattern: /fastly\.net|x-served-by.*cache/i, category: 'CDN' },
+            // UI Frameworks
+            { name: 'Bootstrap',     pattern: /bootstrap\.min\.css|bootstrap\.bundle/i, category: 'UI Framework' },
+            { name: 'Tailwind CSS',  pattern: /tailwindcss|tw-|tailwind\.config/i, category: 'UI Framework' },
+            { name: 'Material UI',   pattern: /material-ui|MuiButton|@mui\//i, category: 'UI Framework' },
+            // Backend hints
+            { name: 'PHP',           pattern: /\.php(\?|$)|X-Powered-By: PHP/i, category: 'Backend' },
+            { name: 'Laravel',       pattern: /laravel_session|XSRF-TOKEN.*laravel/i, category: 'Backend' },
+            { name: 'Django',        pattern: /csrfmiddlewaretoken|django/i, category: 'Backend' },
+            { name: 'Ruby on Rails', pattern: /authenticity_token|rails-ujs/i, category: 'Backend' },
+            { name: 'ASP.NET',       pattern: /__VIEWSTATE|asp\.net/i, category: 'Backend' },
+            // Chat / support
+            { name: 'Intercom',      pattern: /intercomcdn\.com|window\.Intercom/i, category: 'Support' },
+            { name: 'Zendesk',       pattern: /zdassets\.com|zendesk\.com/i, category: 'Support' },
+            { name: 'HubSpot',       pattern: /hs-scripts\.com|hubspot\.com/i, category: 'Marketing' },
+          ];
+
+          const detected = signatures
+            .filter(s => s.pattern.test(content))
+            .map(({ name, category }) => ({ name, category }));
+
+          // Also scan response headers stored by wget
+          const techResult = { technologies: detected, url, scanned_at: new Date().toISOString() };
+          fs.writeFileSync('./site/__tech_fingerprint.json', JSON.stringify(techResult, null, 2));
+          console.log(`Detected: ${detected.map(t => t.name).join(', ') || 'none'}`);
+          TECH_FP
+          WEBSITE_URL="${{ needs.discover.outputs.base_url }}" node ./tech_fingerprint.js
+
+      # ── Lighthouse audit ──────────────────────────────────────────────────
+      - name: 🏎️ Lighthouse performance + SEO + accessibility audit
+        if: inputs.lighthouse_audit || inputs.turbo_mode
         run: |
-          node -e "
+          BASE="${{ needs.discover.outputs.base_url }}"
+          npx lighthouse "$BASE" \
+            --output=html,json \
+            --output-path=./site/__lighthouse \
+            --chrome-flags="--headless --no-sandbox --disable-gpu" \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --quiet 2>/dev/null || true
+          [ -f ./site/__lighthouse.report.json ] && \
+            jq '{
+              performance: .categories.performance.score,
+              accessibility: .categories.accessibility.score,
+              best_practices: .["categories"]["best-practices"].score,
+              seo: .categories.seo.score,
+              url: .finalUrl,
+              fetch_time: .fetchTime
+            }' ./site/__lighthouse.report.json > ./site/__lighthouse_summary.json || true
+          echo "✅ Lighthouse audit complete"
+
+      # ── axe-core accessibility ────────────────────────────────────────────
+      - name: ♿ axe-core full accessibility scan
+        if: inputs.accessibility_audit || inputs.turbo_mode
+        run: |
+          BASE="${{ needs.discover.outputs.base_url }}"
+          cat << 'AXE_SCRIPT' > ./run_axe.js
+          const puppeteer = require('puppeteer');
+          const axe = require('axe-core');
+          const fs = require('fs');
+
+          (async () => {
+            const browser = await puppeteer.launch({
+              headless: 'new', args: ['--no-sandbox', '--disable-gpu']
+            });
+            const page = await browser.newPage();
+            await page.goto(process.env.WEBSITE_URL, { waitUntil: 'networkidle0', timeout: 30000 });
+            await page.addScriptTag({ content: axe.source });
+            const results = await page.evaluate(async () => {
+              return await axe.run(document, {
+                runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
+              });
+            });
+            fs.writeFileSync('./site/__axe_results.json', JSON.stringify({
+              violations: results.violations,
+              passes: results.passes.length,
+              incomplete: results.incomplete.length,
+              inapplicable: results.inapplicable.length,
+              url: process.env.WEBSITE_URL,
+              timestamp: new Date().toISOString()
+            }, null, 2));
+            console.log(`Violations: ${results.violations.length}, Passes: ${results.passes.length}`);
+            await browser.close();
+          })();
+          AXE_SCRIPT
+          WEBSITE_URL="${{ needs.discover.outputs.base_url }}" node ./run_axe.js 2>/dev/null || \
+            echo '{"error":"axe scan failed"}' > ./site/__axe_results.json
+
+      # ── Minification ──────────────────────────────────────────────────────
+      - name: 📉 Minify HTML / CSS / JS
+        if: inputs.minify_assets || inputs.turbo_mode
+        run: |
+          echo "🗜️ Minifying HTML..."
+          find ./site -name '*.html' ! -path '*/__*' -print0 | \
+            xargs -0 -n1 -P4 sh -c \
+              'npx html-minifier-terser --collapse-whitespace --remove-comments \
+               --minify-css --minify-js -o "$1" "$1" 2>/dev/null || true' _ {} \;
+
+          echo "🗜️ Minifying CSS..."
+          find ./site -name '*.css' ! -path '*/__*' -print0 | \
+            xargs -0 -n1 -P4 sh -c \
+              'npx csso -i "$1" -o "$1" 2>/dev/null || true' _ {} \;
+
+          echo "🗜️ Minifying JS..."
+          find ./site -name '*.js' ! -path '*/__*' -print0 | \
+            xargs -0 -n1 -P4 sh -c \
+              'npx terser "$1" -o "$1" --compress --mangle 2>/dev/null || true' _ {} \;
+
+          echo "✅ Minification complete"
+
+      # ── Full-text search index ────────────────────────────────────────────
+      - name: 🔎 Build full-text search index
+        if: inputs.build_search_index || inputs.turbo_mode
+        run: |
+          cat << 'SEARCH_JS' > ./build_search.js
           const lunr = require('lunr');
           const fs = require('fs');
           const path = require('path');
+
           const docs = [];
-          function walk(dir) {
-            const entries = fs.readdirSync(dir, { withFileTypes: true });
+
+          function walkDir(dir) {
+            let entries;
+            try { entries = fs.readdirSync(dir, { withFileTypes: true }); }
+            catch(e) { return; }
+
             for (const e of entries) {
               const full = path.join(dir, e.name);
-              if (e.isDirectory() && !e.name.startsWith('__')) walk(full);
-              else if (e.name.endsWith('.html') || e.name.endsWith('.json')) {
+              if (e.isDirectory() && !e.name.startsWith('__') && !e.name.startsWith('.')) {
+                walkDir(full);
+              } else if (e.name.endsWith('.html')) {
                 try {
                   const content = fs.readFileSync(full, 'utf-8');
-                  docs.push({ id: full, title: e.name, body: content.replace(/<[^>]*>/g, ' ') });
-                } catch(_) {}
+                  const title = (content.match(/<title[^>]*>([^<]+)<\/title>/i) || [])[1] || e.name;
+                  const description = (content.match(/<meta[^>]+name="description"[^>]+content="([^"]+)"/i) || [])[1] || '';
+                  const body = content
+                    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, ' ')
+                    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ' ')
+                    .replace(/<[^>]+>/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim()
+                    .slice(0, 5000);
+
+                  docs.push({
+                    id: full.replace('./site', ''),
+                    url: full.replace('./site', ''),
+                    title: title.trim(),
+                    description: description.trim(),
+                    body
+                  });
+                } catch(e) {}
               }
             }
           }
-          walk('./site');
-          const idx = lunr(function() { this.ref('id'); this.field('title'); this.field('body'); docs.forEach(d => this.add(d)); });
-          fs.writeFileSync('./site/__search_index.json', JSON.stringify(idx));
-          "
 
-      - name: 🧲 Extract metadata
+          walkDir('./site');
+          console.log(`Indexing ${docs.length} pages...`);
+
+          const idx = lunr(function() {
+            this.ref('id');
+            this.field('title', { boost: 10 });
+            this.field('description', { boost: 5 });
+            this.field('body');
+            docs.forEach(d => this.add(d));
+          });
+
+          // Save index + document store for rendering
+          fs.writeFileSync('./site/__search_index.json', JSON.stringify(idx));
+          fs.writeFileSync('./site/__search_docs.json', JSON.stringify(
+            docs.map(({ id, url, title, description }) => ({ id, url, title, description }))
+          ));
+          console.log(`✅ Search index built for ${docs.length} pages`);
+          SEARCH_JS
+          node ./build_search.js
+
+      # ── Link graph ────────────────────────────────────────────────────────
+      - name: 🕸️ Build interactive D3 link graph
+        if: inputs.build_link_graph || inputs.turbo_mode
         run: |
-          EMAILS=$(grep -Eroh '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}' ./site 2>/dev/null | sort -u)
-          SOCIAL=$(grep -Eroh '(twitter\.com|instagram\.com|github\.com|linkedin\.com)/[a-zA-Z0-9_\.]+' ./site 2>/dev/null | sort -u)
-          PHONES=$(grep -Eroh '(\+?[0-9]{1,3}[-. ]?)?\(?[0-9]{3}\)?[-. ]?[0-9]{3}[-. ]?[0-9]{4}' ./site 2>/dev/null | sort -u)
-          cat > ./site/__metadata.txt <<EOF
-          EMAILS:
-          ${EMAILS:-none}
-          SOCIAL:
-          ${SOCIAL:-none}
-          PHONES:
-          ${PHONES:-none}
-          JS SECRETS:
-          $(cat ./tmp/js_secrets.txt 2>/dev/null || echo "none")
+          cat << 'GRAPH_JS' > ./build_graph.js
+          const fs = require('fs');
+          const path = require('path');
+
+          const nodes = new Map();
+          const links = [];
+          const LINK_RE = /href=["']([^"'#?]+)["']/gi;
+
+          function walkDir(dir) {
+            let entries;
+            try { entries = fs.readdirSync(dir, { withFileTypes: true }); }
+            catch(e) { return; }
+
+            for (const e of entries) {
+              const full = path.join(dir, e.name);
+              if (e.isDirectory() && !e.name.startsWith('__')) walkDir(full);
+              else if (e.name.endsWith('.html')) {
+                const srcId = full.replace('./site', '') || '/';
+                if (!nodes.has(srcId)) nodes.set(srcId, { id: srcId, group: 1, title: srcId });
+
+                let content;
+                try { content = fs.readFileSync(full, 'utf-8'); } catch(e) { continue; }
+
+                let m;
+                const seen = new Set();
+                while ((m = LINK_RE.exec(content)) !== null) {
+                  const href = m[1].trim();
+                  if (!href || href.startsWith('http') || href.startsWith('mailto')) continue;
+                  const tgtId = path.normalize('/' + href).replace(/\/$/, '') || '/';
+                  if (!seen.has(tgtId)) {
+                    seen.add(tgtId);
+                    if (!nodes.has(tgtId)) nodes.set(tgtId, { id: tgtId, group: 2, title: tgtId });
+                    links.push({ source: srcId, target: tgtId, value: 1 });
+                  }
+                }
+              }
+            }
+          }
+
+          walkDir('./site');
+
+          const graphData = {
+            nodes: [...nodes.values()].slice(0, 500),
+            links: links.slice(0, 2000)
+          };
+
+          const html = `<!DOCTYPE html>
+          <html lang="en"><head>
+          <meta charset="utf-8">
+          <title>Site Link Graph</title>
+          <style>
+            body { margin: 0; background: #0d1117; font-family: sans-serif; }
+            svg { width: 100vw; height: 100vh; }
+            .node circle { stroke: #30363d; stroke-width: 1.5px; cursor: pointer; }
+            .node text { font-size: 10px; fill: #8b949e; pointer-events: none; }
+            .link { stroke: #21262d; stroke-opacity: 0.6; }
+            #info { position: fixed; top: 10px; left: 10px; background: #161b22;
+                    border: 1px solid #30363d; color: #c9d1d9; padding: 10px;
+                    border-radius: 6px; font-size: 12px; max-width: 300px; }
+          </style>
+          </head><body>
+          <div id="info">
+            <strong style="color:#58a6ff">Site Link Graph</strong><br>
+            Nodes: ${graphData.nodes.length} | Links: ${graphData.links.length}<br>
+            <small>Click a node to see URL</small>
+          </div>
+          <svg id="graph"></svg>
+          <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+          <script>
+          const data = ${JSON.stringify(graphData)};
+          const svg = d3.select('#graph');
+          const width = window.innerWidth, height = window.innerHeight;
+          const sim = d3.forceSimulation(data.nodes)
+            .force('link', d3.forceLink(data.links).id(d => d.id).distance(60))
+            .force('charge', d3.forceManyBody().strength(-80))
+            .force('center', d3.forceCenter(width/2, height/2))
+            .force('collision', d3.forceCollide(8));
+          const g = svg.append('g');
+          svg.call(d3.zoom().scaleExtent([0.1,8]).on('zoom', e => g.attr('transform', e.transform)));
+          const link = g.append('g').selectAll('line')
+            .data(data.links).join('line').attr('class','link').attr('stroke-width', d => Math.sqrt(d.value));
+          const color = d3.scaleOrdinal(d3.schemeTableau10);
+          const node = g.append('g').selectAll('g')
+            .data(data.nodes).join('g').attr('class','node')
+            .on('click', (e,d) => document.getElementById('info').innerHTML =
+              '<strong style="color:#58a6ff">Selected:</strong><br>' + d.id)
+            .call(d3.drag()
+              .on('start', (e,d) => { if (!e.active) sim.alphaTarget(0.3).restart(); d.fx=d.x; d.fy=d.y; })
+              .on('drag',  (e,d) => { d.fx=e.x; d.fy=e.y; })
+              .on('end',   (e,d) => { if (!e.active) sim.alphaTarget(0); d.fx=null; d.fy=null; }));
+          node.append('circle').attr('r', 5).attr('fill', d => color(d.group));
+          node.append('title').text(d => d.id);
+          sim.on('tick', () => {
+            link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y)
+                .attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+            node.attr('transform', d => \`translate(\${d.x},\${d.y})\`);
+          });
+          </script></body></html>`;
+
+          fs.writeFileSync('./site/__link_graph.html', html);
+          console.log(`✅ Link graph: ${graphData.nodes.length} nodes, ${graphData.links.length} edges`);
+          GRAPH_JS
+          node ./build_graph.js
+
+      # ── Metadata extraction ───────────────────────────────────────────────
+      - name: 🧲 Metadata extraction
+        run: |
+          mkdir -p ./site/__meta
+          EMAILS=$(grep -Eroh '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}' \
+            ./site 2>/dev/null | grep -v 'example\.com' | sort -u | head -500)
+          SOCIAL=$(grep -Eroh '(twitter\.com|x\.com|instagram\.com|github\.com|linkedin\.com|facebook\.com|tiktok\.com|youtube\.com)/[a-zA-Z0-9_@.]{2,50}' \
+            ./site 2>/dev/null | sort -u | head -200)
+          PHONES=$(grep -Eroh '(\+?[0-9]{1,3}[-. (]?)?\(?[0-9]{3}\)?[-. ]?[0-9]{3}[-. ]?[0-9]{4}' \
+            ./site 2>/dev/null | sort -u | head -200)
+          AWS_S3=$(grep -Eroh 's3[.-][a-zA-Z0-9._-]+\.amazonaws\.com/[a-zA-Z0-9._/-]+' \
+            ./site 2>/dev/null | sort -u | head -100)
+
+          cat > ./site/__meta/metadata.json << EOF
+          {
+            "emails": $(echo "${EMAILS:-}" | jq -Rs 'split("\n") | map(select(length > 0))'),
+            "social_profiles": $(echo "${SOCIAL:-}" | jq -Rs 'split("\n") | map(select(length > 0))'),
+            "phone_numbers": $(echo "${PHONES:-}" | jq -Rs 'split("\n") | map(select(length > 0))'),
+            "aws_s3_buckets": $(echo "${AWS_S3:-}" | jq -Rs 'split("\n") | map(select(length > 0))'),
+            "js_endpoints": $([ -f ./tmp/js_endpoints.txt ] && wc -l < ./tmp/js_endpoints.txt || echo 0),
+            "secrets_scan": $([ -f ./tmp/js_secrets.json ] && cat ./tmp/js_secrets.json || echo '[]'),
+            "extracted_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
           EOF
 
-      - name: 🖥️ Create offline server + API replay
-        if: inputs.turbo_mode
+      # ── Delta archive ─────────────────────────────────────────────────────
+      - name: 📊 Generate delta patch vs previous run
+        if: inputs.diff_previous != 0
         run: |
-          cat <<'SERVER' > ./site/__server.js
+          if [ -d ./previous_site ]; then
+            mkdir -p ./output
+            diff -rq --no-dereference ./previous_site ./site \
+              > ./output/delta_report.txt 2>/dev/null || true
+            # Create patch archive with only changed files
+            diff -rq ./previous_site ./site 2>/dev/null | \
+              grep -E '^Files .* differ$' | \
+              awk '{print $4}' | \
+              sed "s|./site/||" > ./output/changed_files.txt || true
+            if [ -s ./output/changed_files.txt ]; then
+              tar -czf ./output/delta.tar.gz \
+                -C ./site \
+                $(cat ./output/changed_files.txt | tr '\n' ' ') 2>/dev/null || true
+              echo "✅ Delta archive: $(wc -l < ./output/changed_files.txt) changed files"
+            fi
+          fi
+
+      # ── Offline server ────────────────────────────────────────────────────
+      - name: 🖥️ Generate offline server + API replay
+        run: |
+          cat << 'SERVER_JS' > ./site/__server.js
+          #!/usr/bin/env node
+          /**
+           * WebArchiver v9.0 — Offline Mirror Server + API Replay
+           * Run: node __server.js [port]
+           */
           const express = require('express');
           const path = require('path');
           const fs = require('fs');
+
           const app = express();
-          app.use(express.static(__dirname));
-          const apiFile = path.join(__dirname, '__api_responses.json');
+          const PORT = process.env.PORT || parseInt(process.argv[2]) || 8080;
+          const ROOT = __dirname;
+
+          // CORS headers for local development
+          app.use((req, res, next) => {
+            res.header('Access-Control-Allow-Origin', '*');
+            res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,PATCH,OPTIONS');
+            res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+            next();
+          });
+
+          // API replay from captured responses
+          const apiFile = path.join(ROOT, '__api_responses.json');
           if (fs.existsSync(apiFile)) {
             const apis = JSON.parse(fs.readFileSync(apiFile, 'utf-8'));
+            const grouped = {};
             apis.forEach(api => {
-              app[api.method.toLowerCase()](api.url, (req, res) => {
-                res.status(api.status).set(api.headers).send(api.body);
-              });
+              try {
+                const parsed = new URL(api.url);
+                const key = `${api.method.toLowerCase()}:${parsed.pathname}`;
+                grouped[key] = api;
+              } catch(e) {}
             });
-          }
-          app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
-          const port = process.env.PORT || 8080;
-          app.listen(port, () => console.log(`Offline server + API replay at http://localhost:${port}`));
-          SERVER
-          echo "node __server.js" > ./site/__start_server.sh
 
+            Object.entries(grouped).forEach(([key, api]) => {
+              const [method, route] = key.split(':');
+              try {
+                app[method](route, (req, res) => {
+                  const headers = { ...api.headers };
+                  delete headers['content-encoding'];
+                  res.status(api.status || 200).set(headers);
+                  try { res.json(JSON.parse(api.body)); }
+                  catch(e) { res.send(api.body || ''); }
+                });
+              } catch(e) {}
+            });
+            console.log(`Replaying ${Object.keys(grouped).length} captured API endpoints`);
+          }
+
+          // Static file server with SPA fallback
+          app.use(express.static(ROOT, { dotfiles: 'allow' }));
+          app.get('*', (req, res) => {
+            const htmlPath = path.join(ROOT, req.path, 'index.html');
+            if (fs.existsSync(htmlPath)) res.sendFile(htmlPath);
+            else res.sendFile(path.join(ROOT, 'index.html'), err => {
+              if (err) res.status(404).send('Not found in offline archive');
+            });
+          });
+
+          app.listen(PORT, () => {
+            console.log(`\n🚀 Offline mirror server running at http://localhost:${PORT}`);
+            console.log(`   Static files: ${ROOT}`);
+            console.log(`   Press Ctrl+C to stop\n`);
+          });
+          SERVER_JS
+
+          cat << 'README_SERVER' > ./site/__START_SERVER.md
+          # 🚀 Offline Mirror — Quick Start
+
+          ```bash
+          # Install dependencies (one-time)
+          npm install express
+
+          # Start the offline server
+          node __server.js
+          # → http://localhost:8080
+
+          # Custom port
+          node __server.js 3000
+          # → http://localhost:3000
+          ```
+          README_SERVER
+
+      # ── Project report ────────────────────────────────────────────────────
       - name: 📝 Generate PROJECT_REPORT.md
         run: |
+          DOMAIN="${{ needs.discover.outputs.domain }}"
+          BASE="${{ needs.discover.outputs.base_url }}"
+
           TOTAL_FILES=$(find ./site -type f ! -path '*/__*' 2>/dev/null | wc -l)
           TOTAL_SIZE=$(du -sh ./site 2>/dev/null | cut -f1)
           HTML_COUNT=$(find ./site -name '*.html' ! -path '*/__*' 2>/dev/null | wc -l)
-          CSS_COUNT=$(find ./site -name '*.css' ! -path '*/__*' 2>/dev/null | wc -l)
-          JS_COUNT=$(find ./site -name '*.js' ! -path '*/__*' 2>/dev/null | wc -l)
-          API_COUNT=$( [ -f ./site/__api_responses.json ] && jq length ./site/__api_responses.json || echo 0)
-          WS_COUNT=$( [ -f ./site/__websockets.json ] && jq length ./site/__websockets.json || echo 0)
-          SUBDOMAINS=$(cat ./tmp/subdomains.txt 2>/dev/null | wc -l || echo 0)
-          WAYBACK=$(cat ./tmp/wayback_all.txt 2>/dev/null | wc -l || echo 0)
-          FUZZED=$(cat ./tmp/api_fuzzed.txt 2>/dev/null | wc -l || echo 0)
-          cat > ./site/__PROJECT_REPORT.md <<EOF
-          # 🚀 God‑Mode Download Report – ${{ steps.domain.outputs.domain }}
-          **Downloaded:** $(date -u +"%Y-%m-%d %H:%M UTC")  
-          **URL:** ${{ steps.domain.outputs.url }}  
-          **Creator:** [@zygorlab](https://instagram.com/zygorlab)
-          ## 📊 Statistics
-          - Total files: **$TOTAL_FILES**
-          - Uncompressed size: **$TOTAL_SIZE**
-          - HTML pages: $HTML_COUNT
-          - CSS files: $CSS_COUNT
-          - JavaScript files: $JS_COUNT
-          - API endpoints captured: $API_COUNT
-          - WebSocket messages: $WS_COUNT
-          - Subdomains discovered: $SUBDOMAINS
-          - Historical URLs (Wayback): $WAYBACK
-          - Fuzzed endpoints: $FUZZED
-          ## 🌐 Subdomains
-          $(cat ./tmp/subdomains.txt 2>/dev/null | sed 's/^/- /')
-          ## 🕸️ Captured API Endpoints
-          $( [ -f ./site/__api_responses.json ] && jq -r '.[].url' ./site/__api_responses.json | sed 's/^/- /' )
-          ## ⚡ Fuzzed Endpoints
-          $(cat ./tmp/api_fuzzed.txt 2>/dev/null | sed 's/^/- /')
-          ## 🔑 JS Secrets
-          $(cat ./tmp/js_secrets.txt 2>/dev/null | sed 's/^/- /')
-          ## 📦 Archives & Tools
-          - \`website_backup.zip\` + \`website_backup.tar.gz\` + checksums
-          - Self‑contained HTML: \`__selfcontained.html\`
-          - API responses: \`__api_responses.json\`
-          - Postman collection: \`__api_collection.json\`
-          - OpenAPI spec: \`__openapi_spec.json\`
-          - WebSocket dump: \`__websockets.json\`
-          - Browser storage: \`__localStorage.json\`, \`__sessionStorage.json\`
-          - Full‑text search index: \`__search_index.json\`
-          - Metadata: \`__metadata.txt\`
-          - Offline server with API replay: \`node __server.js\`
-          ## 🚀 Offline usage
-          1. Unzip the archive.
-          2. Run \`node __server.js\` – the entire website + APIs will be live at http://localhost:8080
-          3. Import \`__api_collection.json\` into Postman/Thunder Client.
-          4. Use \`__search_index.json\` for instant full‑text search.
+          CSS_COUNT=$(find ./site  -name '*.css'  ! -path '*/__*' 2>/dev/null | wc -l)
+          JS_COUNT=$(find ./site   -name '*.js'   ! -path '*/__*' 2>/dev/null | wc -l)
+          IMG_COUNT=$(find ./site  -name '*.png' -o -name '*.jpg' -o -name '*.webp' \
+                       ! -path '*/__*' 2>/dev/null | wc -l)
+          WASM_COUNT=$(find ./site/__wasm -name '*.wasm' 2>/dev/null | wc -l || echo 0)
+
+          API_COUNT=0
+          [ -f ./site/__api_responses.json ] && \
+            API_COUNT=$(jq length ./site/__api_responses.json 2>/dev/null || echo 0)
+          WS_COUNT=0
+          [ -f ./site/__websockets.json ] && \
+            WS_COUNT=$(jq length ./site/__websockets.json 2>/dev/null || echo 0)
+          GQL_TYPES=0
+          [ -f ./site/__graphql_schema.json ] && \
+            GQL_TYPES=$(jq '(.data.__schema // .__schema).types | length' \
+              ./site/__graphql_schema.json 2>/dev/null || echo 0)
+
+          LIGHTHOUSE_SCORES=""
+          if [ -f ./site/__lighthouse_summary.json ]; then
+            LIGHTHOUSE_SCORES=$(jq -r '"Performance: \(.performance*100|round)% | Accessibility: \(.accessibility*100|round)% | Best Practices: \(.best_practices*100|round)% | SEO: \(.seo*100|round)%"' \
+              ./site/__lighthouse_summary.json 2>/dev/null || echo "N/A")
+          fi
+
+          TECH_LIST=""
+          if [ -f ./site/__tech_fingerprint.json ]; then
+            TECH_LIST=$(jq -r '.technologies | map("\(.name) (\(.category))") | join(", ")' \
+              ./site/__tech_fingerprint.json 2>/dev/null || echo "N/A")
+          fi
+
+          SECRET_COUNT=$([ -f ./tmp/js_secrets.json ] && \
+            jq '[.[].count] | add // 0' ./tmp/js_secrets.json 2>/dev/null || echo 0)
+
+          cat > ./site/__PROJECT_REPORT.md << REPORT
+          # 🚀 WebArchiver v9.0 — Full Report
+
+          **Target:** ${BASE}
+          **Domain:** ${DOMAIN}
+          **Run ID:** ${{ github.run_id }}
+          **Date:** $(date -u +"%Y-%m-%d %H:%M UTC")
+
           ---
-          *Workflow run ID: ${{ github.run_id }}*
-          EOF
 
-      - name: 📦 Create final archives
+          ## 📊 Archive Statistics
+
+          | Metric | Value |
+          |--------|-------|
+          | Total files | **${TOTAL_FILES}** |
+          | Uncompressed size | **${TOTAL_SIZE}** |
+          | HTML pages | ${HTML_COUNT} |
+          | CSS files | ${CSS_COUNT} |
+          | JavaScript files | ${JS_COUNT} |
+          | Images | ${IMG_COUNT} |
+          | WASM binaries | ${WASM_COUNT} |
+
+          ## 🌐 API & Network
+
+          | Metric | Value |
+          |--------|-------|
+          | API endpoints captured | **${API_COUNT}** |
+          | WebSocket messages | ${WS_COUNT} |
+          | GraphQL types found | ${GQL_TYPES} |
+          | Fuzzed endpoints (live) | $(wc -l < ./tmp/fuzz/results.txt 2>/dev/null || echo 0) |
+          | JS endpoints extracted | $(wc -l < ./tmp/js_endpoints.txt 2>/dev/null || echo 0) |
+
+          ## 🔐 Security
+
+          | Metric | Value |
+          |--------|-------|
+          | Potential secrets found | **${SECRET_COUNT}** |
+          | Subdomains discovered | $(wc -l < ./tmp/subdomains/all.txt 2>/dev/null || echo 0) |
+          | Historical URLs (Wayback) | $(wc -l < ./tmp/wayback/all.txt 2>/dev/null || echo 0) |
+
+          ## 🏎️ Quality Scores
+
+          ${LIGHTHOUSE_SCORES}
+
+          ## 🧩 Technology Stack
+
+          ${TECH_LIST}
+
+          ---
+
+          ## 📦 Archive Contents
+
+          | File | Description |
+          |------|-------------|
+          | \`website_backup.zip\` | Full ZIP archive |
+          | \`website_backup.tar.gz\` | Full TAR.GZ archive |
+          | \`website_backup.7z\` | Ultra-compressed 7-Zip |
+          | \`archive.warc.gz\` | WARC standard web archive |
+          | \`__mhtml/\` | MHTML single-file exports |
+          | \`__screenshots/\` | Desktop + mobile + tablet screenshots |
+          | \`__api_responses.json\` | All captured XHR/Fetch responses |
+          | \`__postman_collection.json\` | Postman collection (importable) |
+          | \`__insomnia_export.json\` | Insomnia export (importable) |
+          | \`__openapi_spec.json\` | OpenAPI/Swagger spec |
+          | \`__graphql_schema.json\` | GraphQL introspection schema |
+          | \`__graphql_schema.graphql\` | GraphQL SDL |
+          | \`__websockets.json\` | WebSocket message dump |
+          | \`__sse_streams.json\` | Server-Sent Events dump |
+          | \`__wasm/\` | WASM binaries + analysis |
+          | \`__grpc/\` | gRPC endpoint probes |
+          | \`__tech_fingerprint.json\` | Technology stack detection |
+          | \`__lighthouse.report.html\` | Lighthouse full report |
+          | \`__axe_results.json\` | axe-core accessibility results |
+          | \`__link_graph.html\` | Interactive D3 link graph |
+          | \`__search_index.json\` | Lunr full-text search index |
+          | \`__search_docs.json\` | Search document store |
+          | \`__meta/metadata.json\` | Emails, phones, social profiles |
+          | \`__localStorage.json\` | Browser localStorage dump |
+          | \`__sessionStorage.json\` | Browser sessionStorage dump |
+          | \`__service_workers.json\` | PWA service worker registrations |
+          | \`__server.js\` | Offline server + API replay |
+          | \`checksums.txt\` | SHA-256 checksums |
+
+          ## 🚀 Offline Usage
+
+          \`\`\`bash
+          unzip website_backup.zip -d mirror/
+          cd mirror/
+          npm install express
+          node __server.js
+          # → http://localhost:8080
+          \`\`\`
+
+          Import \`__postman_collection.json\` into Postman or \`__insomnia_export.json\` into Insomnia
+          to replay all captured API calls.
+
+          ---
+          *Workflow: ${{ github.workflow }} · Run: ${{ github.run_id }} · Actor: ${{ github.actor }}*
+          REPORT
+
+          echo "✅ Project report generated"
+
+      # ── Pack output archives ──────────────────────────────────────────────
+      - name: 📦 Pack output archives
         run: |
+          mkdir -p ./output
           cd ./site
-          zip -qr ../output/website_backup.zip .
-          tar -czf ../output/website_backup.tar.gz .
-          cd ../output
-          sha256sum website_backup.zip > website_backup.zip.sha256
-          sha256sum website_backup.tar.gz > website_backup.tar.gz.sha256
-          cat website_backup.zip.sha256 website_backup.tar.gz.sha256 > checksums.txt
-          tar -czf wget-logs.tar.gz ../wget-logs/ 2>/dev/null || true
 
+          echo "📦 Creating ZIP..."
+          zip -qr ../output/website_backup.zip . 2>/dev/null
+
+          echo "📦 Creating TAR.GZ..."
+          tar -czf ../output/website_backup.tar.gz . 2>/dev/null
+
+          if ${{ inputs.export_7z || inputs.turbo_mode }}; then
+            echo "📦 Creating 7Z (ultra compression)..."
+            7za a -t7z -mx=9 -mmt=4 ../output/website_backup.7z . > /dev/null 2>&1 || true
+          fi
+
+          cd ..
+
+          # WARC is already created by wget2 → move it
+          [ -f ./output/archive.warc.gz ] && \
+            echo "✅ WARC archive present" || \
+            echo "⚠️  WARC not created (wget2 may not support --warc-file in this build)"
+
+          # MHTML export
+          if ${{ inputs.export_mhtml || inputs.turbo_mode }}; then
+            echo "📦 Creating MHTML..."
+            cat << 'MHTML_JS' > ./export_mhtml.js
+            const puppeteer = require('puppeteer');
+            const fs = require('fs');
+            (async () => {
+              const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });
+              const page = await browser.newPage();
+              const cdp = await page.target().createCDPSession();
+              await page.goto(process.env.WEBSITE_URL, { waitUntil: 'networkidle0', timeout: 30000 });
+              const { data } = await cdp.send('Page.captureSnapshot', { format: 'mhtml' });
+              fs.mkdirSync('./site/__mhtml', { recursive: true });
+              fs.writeFileSync('./site/__mhtml/index.mhtml', data);
+              await browser.close();
+              console.log('MHTML export complete');
+            })();
+            MHTML_JS
+            WEBSITE_URL="${{ needs.discover.outputs.base_url }}" node ./export_mhtml.js 2>/dev/null || true
+          fi
+
+          # Checksums
+          cd ./output
+          sha256sum website_backup.zip    > checksums.txt 2>/dev/null || true
+          sha256sum website_backup.tar.gz >> checksums.txt 2>/dev/null || true
+          sha256sum website_backup.7z     >> checksums.txt 2>/dev/null || true
+          md5sum    website_backup.zip    >> checksums.txt 2>/dev/null || true
+          cd ..
+
+          # Compress wget logs
+          tar -czf ./output/wget-logs.tar.gz ./wget-logs/ 2>/dev/null || true
+
+          echo "✅ All archives created:"
+          ls -lh ./output/
+
+      # ── Upload GitHub Artifact ────────────────────────────────────────────
       - name: 📤 Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: website_${{ steps.domain.outputs.domain }}_${{ github.run_id }}
+          name: mirror_${{ needs.discover.outputs.domain }}_${{ github.run_id }}
           path: |
             ./output/website_backup.zip
             ./output/website_backup.tar.gz
+            ./output/website_backup.7z
+            ./output/archive.warc.gz
             ./output/checksums.txt
             ./output/wget-logs.tar.gz
-          retention-days: 7
+            ./output/delta.tar.gz
+            ./output/delta_report.txt
+          retention-days: 14
           compression-level: 0
 
-      - name: ☁️ AWS S3 upload
+  # ═══════════════════════════════════════════════════════════════════════════
+  # JOB 3 – CLOUD UPLOAD (parallel with next jobs)
+  # ═══════════════════════════════════════════════════════════════════════════
+  cloud-upload:
+    name: ☁️ Cloud Upload
+    runs-on: ubuntu-latest
+    needs: [discover, download]
+    if: inputs.cloud_provider != 'none'
+    timeout-minutes: 60
+
+    steps:
+      - name: 📥 Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: mirror_${{ needs.discover.outputs.domain }}_${{ github.run_id }}
+          path: ./output/
+
+      # ── AWS S3 ────────────────────────────────────────────────────────────
+      - name: 🔧 Configure AWS credentials
         if: inputs.cloud_provider == 'aws_s3'
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-access-key-id:     ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ secrets.AWS_REGION || 'us-east-1' }}
-      - name: 📤 Copy to S3
+          aws-region:            ${{ secrets.AWS_REGION || 'us-east-1' }}
+
+      - name: 📤 Upload to S3
         if: inputs.cloud_provider == 'aws_s3'
         run: |
-          aws s3 cp ./output/ "s3://${{ inputs.cloud_bucket }}/${{ steps.domain.outputs.domain }}-${{ github.run_id }}/" --recursive
+          PREFIX="${{ needs.discover.outputs.domain }}/${{ github.run_id }}"
+          aws s3 sync ./output/ "s3://${{ inputs.cloud_bucket }}/$PREFIX/" \
+            --storage-class INTELLIGENT_TIERING \
+            --metadata "run_id=${{ github.run_id }},domain=${{ needs.discover.outputs.domain }}"
 
-      - name: 📊 Print summary
-        if: always()
+      # ── GCP ───────────────────────────────────────────────────────────────
+      - name: 🔧 Auth GCP
+        if: inputs.cloud_provider == 'gcp_storage'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_CREDENTIALS_JSON }}
+
+      - name: 📤 Upload to GCS
+        if: inputs.cloud_provider == 'gcp_storage'
+        uses: google-github-actions/upload-cloud-storage@v2
+        with:
+          path: ./output
+          destination: ${{ inputs.cloud_bucket }}/${{ needs.discover.outputs.domain }}-${{ github.run_id }}
+
+      # ── Azure ─────────────────────────────────────────────────────────────
+      - name: 📤 Upload to Azure Blob
+        if: inputs.cloud_provider == 'azure_blob'
+        uses: azure/CLI@v2
+        with:
+          inlineScript: |
+            az storage blob upload-batch \
+              --source ./output \
+              --destination "${{ inputs.cloud_bucket }}" \
+              --destination-path "${{ needs.discover.outputs.domain }}-${{ github.run_id }}" \
+              --connection-string "${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}"
+
+      # ── Cloudflare R2 ─────────────────────────────────────────────────────
+      - name: 📤 Upload to Cloudflare R2
+        if: inputs.cloud_provider == 'cloudflare_r2'
         run: |
-          echo "## ✅ God‑Mode Download Complete" >> $GITHUB_STEP_SUMMARY
-          echo "- **URL:** ${{ steps.domain.outputs.url }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Total files:** $(find ./site -type f ! -path '*/__*' 2>/dev/null | wc -l)" >> $GITHUB_STEP_SUMMARY
-          echo "- **Size:** $(du -sh ./output/website_backup.zip 2>/dev/null | cut -f1)" >> $GITHUB_STEP_SUMMARY
-          echo "- **API endpoints:** $( [ -f ./site/__api_responses.json ] && jq length ./site/__api_responses.json || echo 0)" >> $GITHUB_STEP_SUMMARY
-          echo "- **Secrets found:** $(cat ./tmp/js_secrets.txt 2>/dev/null | wc -l)" >> $GITHUB_STEP_SUMMARY
+          pip install awscli --quiet
+          AWS_ACCESS_KEY_ID="${{ secrets.R2_ACCESS_KEY_ID }}" \
+          AWS_SECRET_ACCESS_KEY="${{ secrets.R2_SECRET_ACCESS_KEY }}" \
+          aws s3 sync ./output/ \
+            "s3://${{ inputs.cloud_bucket }}/${{ needs.discover.outputs.domain }}-${{ github.run_id }}/" \
+            --endpoint-url "https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com" \
+            --no-verify-ssl
+
+      # ── Backblaze B2 ──────────────────────────────────────────────────────
+      - name: 📤 Upload to Backblaze B2
+        if: inputs.cloud_provider == 'backblaze_b2'
+        run: |
+          pip install b2 --quiet
+          b2 authorize-account "${{ secrets.B2_APPLICATION_KEY_ID }}" "${{ secrets.B2_APPLICATION_KEY }}"
+          b2 sync --replace-newer \
+            ./output \
+            "b2://${{ inputs.cloud_bucket }}/${{ needs.discover.outputs.domain }}-${{ github.run_id }}"
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # JOB 4 – GITHUB PAGES DEPLOY
+  # ═══════════════════════════════════════════════════════════════════════════
+  deploy-pages:
+    name: 🌍 Deploy to GitHub Pages
+    runs-on: ubuntu-latest
+    needs: [discover, download]
+    if: inputs.deploy_gh_pages
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: 📥 Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mirror_${{ needs.discover.outputs.domain }}_${{ github.run_id }}
+          path: ./output/
+
+      - name: 📂 Extract for Pages
+        run: |
+          mkdir -p ./pages
+          unzip -q ./output/website_backup.zip -d ./pages/ || true
+
+      - name: 📄 Add Pages index
+        run: |
+          cat > ./pages/archiver-index.html << 'INDEX'
+          <!DOCTYPE html>
+          <html lang="en"><head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>WebArchiver v9.0 — Archive Index</title>
+          <style>
+            body { font-family: system-ui, sans-serif; max-width: 900px;
+                   margin: 2rem auto; padding: 1rem; background: #0d1117; color: #c9d1d9; }
+            h1 { color: #58a6ff; } a { color: #58a6ff; }
+            .badge { background: #21262d; border: 1px solid #30363d;
+                     padding: 2px 8px; border-radius: 12px; font-size: 12px; }
+          </style>
+          </head><body>
+          <h1>🚀 WebArchiver v9.0</h1>
+          <p>Archive of <a href="index.html">the captured site</a></p>
+          <p>
+            <span class="badge">Run #${{ github.run_id }}</span>
+            <span class="badge">${{ needs.discover.outputs.domain }}</span>
+          </p>
+          <ul>
+            <li><a href="__link_graph.html">Interactive Link Graph</a></li>
+            <li><a href="__lighthouse.report.html">Lighthouse Report</a></li>
+            <li><a href="__PROJECT_REPORT.md">Full Project Report</a></li>
+          </ul>
+          </body></html>
+          INDEX
+
+      - name: ⚙️ Setup Pages
+        uses: actions/configure-pages@v4
+
+      - name: 📤 Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./pages/
+
+      - name: 🚀 Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # JOB 5 – NOTIFICATIONS
+  # ═══════════════════════════════════════════════════════════════════════════
+  notify:
+    name: 🔔 Send Notification
+    runs-on: ubuntu-latest
+    needs: [discover, download]
+    if: always() && inputs.notify != 'none'
+    timeout-minutes: 5
+
+    steps:
+      - name: 📥 Download report
+        uses: actions/download-artifact@v4
+        with:
+          name: mirror_${{ needs.discover.outputs.domain }}_${{ github.run_id }}
+          path: ./output/
+        continue-on-error: true
+
+      - name: 📊 Prepare notification payload
+        id: payload
+        run: |
+          STATUS="${{ needs.download.result }}"
+          ICON=$([ "$STATUS" = "success" ] && echo "✅" || echo "❌")
+          MSG="${ICON} WebArchiver v9.0 — \`${{ needs.discover.outputs.domain }}\`
+          Status: **${STATUS}**
+          Run ID: \`${{ github.run_id }}\`
+          URL: ${{ needs.discover.outputs.base_url }}
+          Artifacts: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          echo "message<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$MSG" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+      # ── Slack ─────────────────────────────────────────────────────────────
+      - name: 📣 Slack notification
+        if: inputs.notify == 'slack'
+        run: |
+          curl -sX POST "${{ secrets.SLACK_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"text\": \"${{ steps.payload.outputs.message }}\"}" || true
+
+      # ── Discord ───────────────────────────────────────────────────────────
+      - name: 📣 Discord notification
+        if: inputs.notify == 'discord'
+        run: |
+          curl -sX POST "${{ secrets.DISCORD_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"content\": \"${{ steps.payload.outputs.message }}\"}" || true
+
+      # ── Telegram ──────────────────────────────────────────────────────────
+      - name: 📣 Telegram notification
+        if: inputs.notify == 'telegram'
+        run: |
+          curl -sX POST \
+            "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
+            -d "chat_id=${{ secrets.TELEGRAM_CHAT_ID }}" \
+            -d "text=${{ steps.payload.outputs.message }}" \
+            -d "parse_mode=Markdown" || true
+
+      # ── Microsoft Teams ───────────────────────────────────────────────────
+      - name: 📣 Teams notification
+        if: inputs.notify == 'teams'
+        run: |
+          curl -sX POST "${{ secrets.TEAMS_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d "{
+              \"@type\": \"MessageCard\",
+              \"@context\": \"http://schema.org/extensions\",
+              \"summary\": \"WebArchiver Complete\",
+              \"sections\": [{\"activityText\": \"${{ steps.payload.outputs.message }}\"}]
+            }" || true
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  # JOB 6 – SUMMARY
+  # ═══════════════════════════════════════════════════════════════════════════
+  summary:
+    name: 📊 Job Summary
+    runs-on: ubuntu-latest
+    needs: [discover, download]
+    if: always()
+    timeout-minutes: 5
+
+    steps:
+      - name: 📋 Write summary
+        run: |
+          STATUS="${{ needs.download.result }}"
+          ICON=$([ "$STATUS" = "success" ] && echo "✅" || echo "❌")
+
+          cat >> "$GITHUB_STEP_SUMMARY" << SUMMARY
+          ## ${ICON} WebArchiver v9.0 — Run Complete
+
+          | Field | Value |
+          |-------|-------|
+          | **URL** | ${{ needs.discover.outputs.base_url }} |
+          | **Domain** | \`${{ needs.discover.outputs.domain }}\` |
+          | **URLs discovered** | ${{ needs.discover.outputs.url_count }} |
+          | **Status** | ${STATUS} |
+          | **Run ID** | \`${{ github.run_id }}\` |
+          | **Actor** | @${{ github.actor }} |
+
+          ### 📦 Artifacts
+          [Download archives](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
+
+          ### 🔍 What was captured
+          - ✦ Full site mirror (ZIP + TAR.GZ + 7Z)
+          - ✦ WARC standard archive
+          - ✦ All XHR/Fetch API responses + Postman collection
+          - ✦ GraphQL schema introspection
+          - ✦ WebSocket + SSE stream dumps
+          - ✦ WASM binary extraction + analysis
+          - ✦ Technology fingerprint
+          - ✦ Lighthouse performance + Accessibility reports
+          - ✦ Interactive D3 link graph
+          - ✦ Full-text search index
+          - ✦ DNS records + TLS certificate audit
+          - ✦ Subdomain enumeration
+          - ✦ API fuzzing results
+          - ✦ Secret/credential scan
+          - ✦ Metadata (emails, phones, social profiles)
+          SUMMARY
