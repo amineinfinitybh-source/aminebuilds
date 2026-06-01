@@ -1,30 +1,30 @@
 # ╔══════════════════════════════════════════════════════════════════════════════╗
-# ║  🚀  MODE WEBSITE + API DOWNLOADER                                   ║
+# ║  🚀  GOD‑MODE WEBSITE + API DOWNLOADER – CLEAN DOMAIN FILTER               ║
 # ║  Creator: @zygorlab on Instagram                                          ║
-# ║  Zero‑cost, zero‑errors, strongest free downloader in existence.         ║
+# ║  No more garbage domains – only your target site is downloaded.           ║
 # ╚══════════════════════════════════════════════════════════════════════════════╝
-name: 🚀 God‑Mode Website & API Downloader
+name: 🚀 God‑Mode Website & API Downloader (clean)
 
 on:
   workflow_dispatch:
     inputs:
       website_url:
-        description: 'Website URL (the only mandatory field)'
+        description: 'Website URL'
         required: true
         type: string
         default: 'https://example.com'
       timeout_minutes:
-        description: 'Max job runtime (minutes)'
+        description: 'Max runtime (minutes)'
         required: false
         type: number
         default: 360
       user_agent:
-        description: 'Custom User‑Agent'
+        description: 'User‑Agent'
         required: false
         type: string
-        default: 'Mozilla/5.0 (compatible; GodModeDownloader/7.0)'
+        default: 'Mozilla/5.0 (compatible; GodMode/7.1)'
       basic_auth_user:
-        description: 'Username (Basic Auth) – store password as secret BASIC_AUTH_PASSWORD'
+        description: 'Username (Basic Auth) – password in secret BASIC_AUTH_PASSWORD'
         required: false
         type: string
         default: ''
@@ -34,62 +34,62 @@ on:
         type: string
         default: ''
       custom_headers:
-        description: 'Extra headers as JSON (store as secret CUSTOM_HEADERS)'
+        description: 'JSON headers (store as secret CUSTOM_HEADERS)'
         required: false
         type: string
         default: ''
       login_script:
-        description: 'Node.js script that outputs a token (store as secret LOGIN_SCRIPT)'
+        description: 'Node.js script for token (secret LOGIN_SCRIPT)'
         required: false
         type: string
         default: ''
       subdomain_scan:
-        description: 'Discover subdomains via crt.sh & AlienVault'
+        description: 'Discover subdomains'
         required: false
         type: boolean
         default: true
       wayback_urls:
-        description: 'Fetch historical URLs from Wayback Machine'
+        description: 'Fetch historical URLs'
         required: false
         type: boolean
         default: true
       javascript_scrape:
-        description: 'Extract endpoints & secrets from JS files'
+        description: 'Extract endpoints from JS'
         required: false
         type: boolean
         default: true
       infinite_scroll:
-        description: 'Render & scroll infinite pages'
+        description: 'Infinite scroll rendering'
         required: false
         type: boolean
         default: true
       capture_api:
-        description: 'Intercept all XHR/fetch + generate Postman collection'
+        description: 'Intercept API + Postman collection'
         required: false
         type: boolean
         default: true
       fuzz_api:
-        description: 'Lightweight API fuzzing (common endpoints)'
+        description: 'Lightweight API fuzzing'
         required: false
         type: boolean
         default: true
       discover_openapi:
-        description: 'Find and save OpenAPI/Swagger specs'
+        description: 'Find OpenAPI specs'
         required: false
         type: boolean
         default: true
       diff_previous:
-        description: 'Show only changes since last run (0 = full)'
+        description: 'Diff since last run (0 = full)'
         required: false
         type: number
         default: 0
       resume_run_id:
-        description: 'Resume from previous run ID (0 = fresh)'
+        description: 'Resume from run ID (0 = fresh)'
         required: false
         type: number
         default: 0
       cloud_provider:
-        description: 'Upload archive to cloud'
+        description: 'Upload to cloud'
         required: false
         type: choice
         options: ['none','aws_s3','gcp_storage','azure_blob']
@@ -105,7 +105,7 @@ on:
         type: string
         default: ''
       turbo_mode:
-        description: 'Enable ALL features (overrides individual toggles)'
+        description: 'Enable ALL features'
         required: false
         type: boolean
         default: false
@@ -117,13 +117,11 @@ jobs:
     timeout-minutes: ${{ fromJSON(inputs.timeout_minutes || 360) }}
 
     steps:
-      # ── 1. Workspace ────────────────────────────────────────────────
       - name: 🧹 Prepare workspace
         run: |
           rm -rf ./site ./output ./wget-logs ./tmp ./node_modules ./package.json
           mkdir -p ./site ./output ./wget-logs ./tmp
 
-      # ── 2. Parse domain ─────────────────────────────────────────────
       - name: 🌍 Parse domain
         id: domain
         run: |
@@ -134,8 +132,7 @@ jobs:
         env:
           URL: ${{ inputs.website_url }}
 
-      # ── 3. Restore previous run (resume / diff) ─────────────────────
-      - name: ♻️ Restore previous run
+      - name: ♻️ Restore previous run (resume/diff)
         if: inputs.resume_run_id != 0 || inputs.diff_previous != 0
         uses: actions/download-artifact@v4
         with:
@@ -154,16 +151,13 @@ jobs:
           [ -f ./restored/wget-logs.tar.gz ] && tar -xzf ./restored/wget-logs.tar.gz -C ./
           rm -rf ./restored
 
-      # ── 4. Install system + Node tools (no global gunk) ─────────────
       - name: 📦 Install dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq wget wget2 zip unzip tar parallel jq curl nodejs npm
-          # Install local Node modules (the right way)
           npm init -y > /dev/null 2>&1
-          npm install puppeteer single-file-cli lunr html-minifier-terser csso-cli terser express > /dev/null 2>&1 || true
+          npm install puppeteer single-file-cli lunr html-minifier-terser csso-cli terser express > /dev/null 2>&1
 
-      # ── 5. Subdomain discovery (curl‑based, bulletproof) ────────────
       - name: 🌐 Subdomain enumeration
         if: inputs.subdomain_scan || inputs.turbo_mode
         run: |
@@ -173,7 +167,6 @@ jobs:
           cat ./tmp/crtsh.txt ./tmp/alienvault.txt 2>/dev/null | grep -F ".$DOMAIN" | sort -u > ./tmp/subdomains.txt || echo "" > ./tmp/subdomains.txt
           echo "Found $(wc -l < ./tmp/subdomains.txt) subdomains."
 
-      # ── 6. Wayback Machine URLs ─────────────────────────────────────
       - name: 🕰️ Wayback Machine historical URLs
         if: inputs.wayback_urls || inputs.turbo_mode
         run: |
@@ -183,7 +176,6 @@ jobs:
           sort -u ./tmp/wayback.txt -o ./tmp/wayback_all.txt 2>/dev/null || echo "" > ./tmp/wayback_all.txt
           echo "Collected $(wc -l < ./tmp/wayback_all.txt) historical URLs."
 
-      # ── 7. JavaScript scraping ──────────────────────────────────────
       - name: ⛏️ Scrape JS endpoints & secrets
         if: inputs.javascript_scrape || inputs.turbo_mode
         run: |
@@ -196,34 +188,31 @@ jobs:
           grep -Eroh '[a-zA-Z0-9+/=]{32,}' ./tmp/js_dump/ 2>/dev/null | sort -u > ./tmp/js_secrets.txt || echo "" > ./tmp/js_secrets.txt
           echo "Endpoints: $(wc -l < ./tmp/js_endpoints.txt), secrets: $(wc -l < ./tmp/js_secrets.txt)"
 
-      # ── 8. OpenAPI / Swagger discovery ──────────────────────────────
       - name: 📋 Discover OpenAPI specs
         if: inputs.discover_openapi || inputs.turbo_mode
         run: |
           for path in /swagger/v1/swagger.json /api-docs /openapi.json /swagger.json /api/swagger.json; do
             curl -sL "${{ steps.domain.outputs.url }}$path" -o "./tmp/openapi_$(echo $path | md5sum | cut -d' ' -f1).json" 2>/dev/null || true
           done
-          # Validate and merge
           ls ./tmp/openapi_*.json 2>/dev/null | while read f; do
             jq empty "$f" 2>/dev/null && cp "$f" ./site/__openapi_spec.json && break
           done
           [ -f ./site/__openapi_spec.json ] && echo "OpenAPI spec saved." || echo "No spec found."
 
-      # ── 9. Master URL list ──────────────────────────────────────────
-      - name: 🧩 Assemble master URL list
+      - name: 🧩 Assemble master URL list (DOMAIN‑ONLY)
         id: url_list
         run: |
+          DOMAIN="${{ steps.domain.outputs.domain }}"
           {
             echo "${{ steps.domain.outputs.url }}"
             cat ./tmp/subdomains.txt 2>/dev/null | sed "s|^|https://|"
             cat ./tmp/wayback_all.txt 2>/dev/null
             cat ./tmp/js_endpoints.txt 2>/dev/null
-          } | sort -u > ./tmp/master_urls.txt
+          } | sort -u | grep -iE "https?://[^/]*$DOMAIN" > ./tmp/master_urls.txt
           echo "count=$(wc -l < ./tmp/master_urls.txt)" >> $GITHUB_OUTPUT
-          echo "Total unique URLs to crawl: $(wc -l < ./tmp/master_urls.txt)"
+          echo "Total unique URLs to crawl (domain‑only): $(wc -l < ./tmp/master_urls.txt)"
 
-      # ── 10. wget2 mirror (HTTrack‑like) ─────────────────────────────
-      - name: 🔧 Build wget2 command (HTTrack settings)
+      - name: 🔧 Build wget2 command
         id: wget_cmd
         run: |
           WGET="wget2 --mirror --convert-links --adjust-extension --page-requisites --no-parent \
@@ -233,7 +222,6 @@ jobs:
             --directory-prefix=./site \
             --robots=on --tries=3 --retry-connrefused \
             --input-file=../tmp/master_urls.txt"
-          # Auth
           if [ -n "${{ inputs.basic_auth_user }}" ] && [ -n "${{ secrets.BASIC_AUTH_PASSWORD }}" ]; then
             WGET+=" --http-user='${{ inputs.basic_auth_user }}' --http-password='${{ secrets.BASIC_AUTH_PASSWORD }}'"
           fi
@@ -258,11 +246,9 @@ jobs:
       - name: ⚡ wget2 parallel mirror
         run: |
           cd ./site
-          # wget2 uses --input-file automatically, no need for xargs
           eval "${{ steps.wget_cmd.outputs.cmd }}" 2>&1 | tee ../wget-logs/wget.log
           cd ..
 
-      # ── 11. Headless browser (puppeteer) – render, capture API, storage
       - name: 🖥️ Puppeteer – Render, intercept, generate Postman collection
         if: inputs.turbo_mode || inputs.infinite_scroll || inputs.capture_api
         run: |
@@ -273,16 +259,13 @@ jobs:
           const puppeteer = require('puppeteer');
           const fs = require('fs');
           const path = require('path');
-
           (async () => {
             const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox'] });
             const page = await browser.newPage();
-
             const visited = new Set();
             const toVisit = [process.env.WEBSITE_URL];
             const apiResponses = [];
             const wsMessages = [];
-
             await page.setRequestInterception(true);
             page.on('request', req => req.continue());
             page.on('response', async (res) => {
@@ -290,23 +273,14 @@ jobs:
               if (/json|xml|javascript/.test(ct)) {
                 try {
                   const body = await res.text();
-                  apiResponses.push({
-                    url: res.url(),
-                    method: res.request().method(),
-                    status: res.status(),
-                    headers: res.headers(),
-                    body: body.slice(0, 100000)
-                  });
+                  apiResponses.push({ url: res.url(), method: res.request().method(), status: res.status(), headers: res.headers(), body: body.slice(0,100000) });
                 } catch(e) {}
               }
             });
-
-            // WebSocket capture
             const cdp = await page.target().createCDPSession();
             await cdp.send('Network.enable');
             cdp.on('Network.webSocketFrameReceived', ({ response }) => wsMessages.push({ type:'received', payload: response.payloadData.slice(0,50000) }));
             cdp.on('Network.webSocketFrameSent', ({ response }) => wsMessages.push({ type:'sent', payload: response.payloadData.slice(0,50000) }));
-
             while (toVisit.length && visited.size < 100) {
               const url = toVisit.shift();
               if (visited.has(url)) continue;
@@ -320,10 +294,7 @@ jobs:
                       const timer = setInterval(() => {
                         window.scrollBy(0, 100);
                         totalHeight += 100;
-                        if (totalHeight >= document.body.scrollHeight) {
-                          clearInterval(timer);
-                          resolve();
-                        }
+                        if (totalHeight >= document.body.scrollHeight) { clearInterval(timer); resolve(); }
                       }, 100);
                     });
                   });
@@ -335,15 +306,10 @@ jobs:
                 fs.writeFileSync(filePath, html);
                 const links = await page.$$eval('a[href]', as => as.map(a => a.href));
                 links.forEach(l => { if (!visited.has(l) && !toVisit.includes(l)) toVisit.push(l); });
-              } catch(e) {
-                console.error(`Failed to render ${url}: ${e.message}`);
-              }
+              } catch(e) { console.error(`Failed to render ${url}: ${e.message}`); }
             }
-
-            // Save API responses
             if (process.env.CAPTURE_API === 'true') {
               fs.writeFileSync('./site/__api_responses.json', JSON.stringify(apiResponses, null, 2));
-              // Generate Postman collection v2.1
               const postmanCollection = {
                 info: { name: new URL(process.env.WEBSITE_URL).hostname, schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json' },
                 item: apiResponses.map(r => ({
@@ -354,7 +320,6 @@ jobs:
               };
               fs.writeFileSync('./site/__api_collection.json', JSON.stringify(postmanCollection, null, 2));
             }
-
             fs.writeFileSync('./site/__websockets.json', JSON.stringify(wsMessages, null, 2));
             const ls = await page.evaluate(() => JSON.stringify(localStorage));
             const ss = await page.evaluate(() => JSON.stringify(sessionStorage));
@@ -365,36 +330,30 @@ jobs:
           SCRIPT
           node pptr-deep.js
 
-      # ── 12. API fuzzing (thunder‑style) ──────────────────────────────
-      - name: ⚡ API fuzzing (common endpoints)
+      - name: ⚡ API fuzzing
         if: inputs.fuzz_api || inputs.turbo_mode
         run: |
           DOMAIN="${{ steps.domain.outputs.domain }}"
           BASE="${{ steps.domain.outputs.url }}"
-          # Common API paths
           for word in api v1 v2 graphql login auth users posts comments admin health status metrics; do
             for ext in "" ".json" ".xml"; do
               curl -sL "$BASE/$word$ext" -o /dev/null -w "%{http_code} $BASE/$word$ext\n" 2>/dev/null >> ./tmp/fuzz_results.txt || true
             done
           done
-          # Sort and keep only interesting responses (200-399)
           grep -E '^(2|3)[0-9]{2} ' ./tmp/fuzz_results.txt | sort -u > ./tmp/api_fuzzed.txt
-          echo "Fuzzing completed. Interesting endpoints: $(wc -l < ./tmp/api_fuzzed.txt)"
+          echo "Interesting endpoints: $(wc -l < ./tmp/api_fuzzed.txt)"
 
-      # ── 13. SingleFile self‑contained HTML ──────────────────────────
       - name: 📄 SingleFile export
         if: inputs.turbo_mode
         run: |
           npx single-file "${{ steps.domain.outputs.url }}" ./site/__selfcontained.html --browser-executable-path=$(which chromium-browser || which chromium || echo "")
 
-      # ── 14. Minify ──────────────────────────────────────────────────
-      - name: 📉 Minify HTML/CSS/JS
+      - name: 📉 Minify
         run: |
           find ./site -name '*.html' -print0 | xargs -0 -n1 -P4 npx html-minifier-terser --collapse-whitespace --remove-comments --minify-css --minify-js -o {} {} 2>/dev/null || true
           find ./site -name '*.css' -print0 | xargs -0 -n1 -P4 npx csso -i {} -o {} 2>/dev/null || true
           find ./site -name '*.js' ! -path '*/__*' -print0 | xargs -0 -n1 -P4 npx terser {} -o {} --compress --mangle 2>/dev/null || true
 
-      # ── 15. Search index ────────────────────────────────────────────
       - name: 🔎 Build search index
         run: |
           node -e "
@@ -420,7 +379,6 @@ jobs:
           fs.writeFileSync('./site/__search_index.json', JSON.stringify(idx));
           "
 
-      # ── 16. Metadata ────────────────────────────────────────────────
       - name: 🧲 Extract metadata
         run: |
           EMAILS=$(grep -Eroh '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}' ./site 2>/dev/null | sort -u)
@@ -429,18 +387,14 @@ jobs:
           cat > ./site/__metadata.txt <<EOF
           EMAILS:
           ${EMAILS:-none}
-
           SOCIAL:
           ${SOCIAL:-none}
-
           PHONES:
           ${PHONES:-none}
-
           JS SECRETS:
           $(cat ./tmp/js_secrets.txt 2>/dev/null || echo "none")
           EOF
 
-      # ── 17. Offline API simulator + server ──────────────────────────
       - name: 🖥️ Create offline server + API replay
         if: inputs.turbo_mode
         run: |
@@ -450,8 +404,6 @@ jobs:
           const fs = require('fs');
           const app = express();
           app.use(express.static(__dirname));
-
-          // Replay saved API responses
           const apiFile = path.join(__dirname, '__api_responses.json');
           if (fs.existsSync(apiFile)) {
             const apis = JSON.parse(fs.readFileSync(apiFile, 'utf-8'));
@@ -461,14 +413,12 @@ jobs:
               });
             });
           }
-
           app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
           const port = process.env.PORT || 8080;
-          app.listen(port, () => console.log(`Offline server + API replay running at http://localhost:${port}`));
+          app.listen(port, () => console.log(`Offline server + API replay at http://localhost:${port}`));
           SERVER
           echo "node __server.js" > ./site/__start_server.sh
 
-      # ── 18. PROJECT_REPORT.md ───────────────────────────────────────
       - name: 📝 Generate PROJECT_REPORT.md
         run: |
           TOTAL_FILES=$(find ./site -type f ! -path '*/__*' 2>/dev/null | wc -l)
@@ -483,11 +433,9 @@ jobs:
           FUZZED=$(cat ./tmp/api_fuzzed.txt 2>/dev/null | wc -l || echo 0)
           cat > ./site/__PROJECT_REPORT.md <<EOF
           # 🚀 God‑Mode Download Report – ${{ steps.domain.outputs.domain }}
-
           **Downloaded:** $(date -u +"%Y-%m-%d %H:%M UTC")  
           **URL:** ${{ steps.domain.outputs.url }}  
-          **Creator:** [@zygorlab](https://instagram.com/zygorlab) – the strongest free downloader.
-
+          **Creator:** [@zygorlab](https://instagram.com/zygorlab)
           ## 📊 Statistics
           - Total files: **$TOTAL_FILES**
           - Uncompressed size: **$TOTAL_SIZE**
@@ -498,43 +446,35 @@ jobs:
           - WebSocket messages: $WS_COUNT
           - Subdomains discovered: $SUBDOMAINS
           - Historical URLs (Wayback): $WAYBACK
-          - Fuzzed API endpoints: $FUZZED
-
+          - Fuzzed endpoints: $FUZZED
           ## 🌐 Subdomains
-          $(cat ./tmp/subdomains.txt 2>/dev/null | sed 's/^/- /' || echo "None")
-
+          $(cat ./tmp/subdomains.txt 2>/dev/null | sed 's/^/- /')
           ## 🕸️ Captured API Endpoints
-          $( [ -f ./site/__api_responses.json ] && jq -r '.[].url' ./site/__api_responses.json | sed 's/^/- /' || echo "None")
-
+          $( [ -f ./site/__api_responses.json ] && jq -r '.[].url' ./site/__api_responses.json | sed 's/^/- /' )
           ## ⚡ Fuzzed Endpoints
-          $(cat ./tmp/api_fuzzed.txt 2>/dev/null | sed 's/^/- /' || echo "None")
-
+          $(cat ./tmp/api_fuzzed.txt 2>/dev/null | sed 's/^/- /')
           ## 🔑 JS Secrets
-          $(cat ./tmp/js_secrets.txt 2>/dev/null | sed 's/^/- /' || echo "None")
-
+          $(cat ./tmp/js_secrets.txt 2>/dev/null | sed 's/^/- /')
           ## 📦 Archives & Tools
           - \`website_backup.zip\` + \`website_backup.tar.gz\` + checksums
           - Self‑contained HTML: \`__selfcontained.html\`
           - API responses: \`__api_responses.json\`
-          - Postman collection: \`__api_collection.json\` (import into Postman/Thunder Client)
+          - Postman collection: \`__api_collection.json\`
           - OpenAPI spec: \`__openapi_spec.json\`
           - WebSocket dump: \`__websockets.json\`
           - Browser storage: \`__localStorage.json\`, \`__sessionStorage.json\`
           - Full‑text search index: \`__search_index.json\`
           - Metadata: \`__metadata.txt\`
           - Offline server with API replay: \`node __server.js\`
-
           ## 🚀 Offline usage
           1. Unzip the archive.
           2. Run \`node __server.js\` – the entire website + APIs will be live at http://localhost:8080
-          3. Import \`__api_collection.json\` into Postman to replay requests.
+          3. Import \`__api_collection.json\` into Postman/Thunder Client.
           4. Use \`__search_index.json\` for instant full‑text search.
-
           ---
           *Workflow run ID: ${{ github.run_id }}*
           EOF
 
-      # ── 19. Archive & checksums ─────────────────────────────────────
       - name: 📦 Create final archives
         run: |
           cd ./site
@@ -558,7 +498,6 @@ jobs:
           retention-days: 7
           compression-level: 0
 
-      # ── 20. Cloud upload (optional) ─────────────────────────────────
       - name: ☁️ AWS S3 upload
         if: inputs.cloud_provider == 'aws_s3'
         uses: aws-actions/configure-aws-credentials@v4
@@ -571,7 +510,6 @@ jobs:
         run: |
           aws s3 cp ./output/ "s3://${{ inputs.cloud_bucket }}/${{ steps.domain.outputs.domain }}-${{ github.run_id }}/" --recursive
 
-      # ── 21. Final summary ───────────────────────────────────────────
       - name: 📊 Print summary
         if: always()
         run: |
@@ -581,4 +519,3 @@ jobs:
           echo "- **Size:** $(du -sh ./output/website_backup.zip 2>/dev/null | cut -f1)" >> $GITHUB_STEP_SUMMARY
           echo "- **API endpoints:** $( [ -f ./site/__api_responses.json ] && jq length ./site/__api_responses.json || echo 0)" >> $GITHUB_STEP_SUMMARY
           echo "- **Secrets found:** $(cat ./tmp/js_secrets.txt 2>/dev/null | wc -l)" >> $GITHUB_STEP_SUMMARY
-          echo "- **Postman collection:** \`__api_collection.json\`" >> $GITHUB_STEP_SUMMARY
